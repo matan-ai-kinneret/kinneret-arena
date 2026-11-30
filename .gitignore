@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+matches/
+teams/
+*.lock
+my.config.json
+my-team/
+teams.txt

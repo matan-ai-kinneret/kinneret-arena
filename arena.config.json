@@ -1,0 +1,13 @@
+{
+  "_comment": "Tunable rules (tunable-rules.md). These are the defaults; the class's decisions from session 1 replace them.",
+  "trades": "booking_or_credits",
+  "messages_per_round": 3,
+  "message_max_chars": 280,
+  "bid_visibility": "winners",
+  "tie_break": "first_bid",
+  "leftover_credit_value": 0.25,
+  "invalid_action_penalty": 1,
+  "cancel": "allowed_credits_lost",
+  "rounds": 6,
+  "length_rule": "at_least"
+}

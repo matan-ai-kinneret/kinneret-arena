@@ -1,0 +1,28 @@
+[project]
+name = "kinneret-arena"
+version = "0.1.0"
+description = "Agent Arena (Exam Week): a room-booking game for Claude Code agents, built on roombook"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2,<3",
+    "roombook @ git+https://github.com/matan-ai-kinneret/roombook-py.git",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["kinneret_arena"]
+
+[tool.setuptools.package-data]
+kinneret_arena = ["data/*.json"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
