@@ -5,8 +5,8 @@ What you have: the engine, three scripted bots, the rules. No model calls, no co
 Install, once, from the `kinneret-arena` folder (in a terminal where no other `.venv` is active):
 
 ```bash
-python -m venv .venv                 # Mac: python3 -m venv .venv
-source .venv/Scripts/activate        # Mac/Linux: source .venv/bin/activate
+python -m venv .venv
+source .venv/Scripts/activate
 python -m pip install -e ".[dev]"
 ```
 
