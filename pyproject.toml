@@ -24,5 +24,8 @@ kinneret_arena = ["data/*.json"]
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.lint.per-file-ignores]
+"homework/starter/bot.py" = ["RET501"]      # the TODOs return None until a student fills them in
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

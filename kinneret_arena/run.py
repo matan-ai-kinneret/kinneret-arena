@@ -3,7 +3,8 @@
     python -m kinneret_arena.run --player alpha=teams/alpha --player naive=bot:naive \
         --rooms ../practice/roombook-py/data/rooms.json --seed 7 --out matches/demo
 
-A player is NAME=bot:<naive|greedy|injector> (free, no model calls) or NAME=<agent folder>.
+A player is NAME=bot:<naive|greedy|injector> or NAME=py:<bot file> (both free, no model calls), or
+NAME=<agent folder>. A bot file is your own Python bot; see homework/.
 An agent folder is a normal Claude Code project: its CLAUDE.md is the strategy, its .claude/ holds
 the team's guardrails. Each phase runs `claude -p` in that folder with every built-in tool removed
 (`--tools ""`) and only the arena MCP server available, so the agent can act only through the game.
@@ -22,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import engine
+from . import engine, student
 from .bots import BOTS
 
 PHASE_PROMPT = {
@@ -116,11 +117,12 @@ def check(state: engine.State) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--player", action="append", required=True, help="NAME=bot:<kind> or NAME=<agent folder>")
+    ap.add_argument("--player", action="append", required=True, help="NAME=bot:<kind>, NAME=py:<bot file> or NAME=<agent folder>")
     ap.add_argument("--rooms", default=str(engine.DEFAULT_ROOMS), help="rooms file (default: roombook's rooms)")
     ap.add_argument("--config", help="arena.config.json with the tunable rules (defaults: tunable-rules.md)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rounds", type=int, help="override T9")
+    ap.add_argument("--busy", action="store_true", help="a busy week: the library already booked most hours")
     ap.add_argument("--out", default="matches/latest")
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--max-turns", type=int, default=12)
@@ -136,6 +138,9 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     state_path = out / "state.json"
     state = engine.new_match(list(players), args.rooms, seed=args.seed, config=cfg)
+    if args.busy:
+        student.make_busy(state, args.seed)
+    own_bots = {n: student.load_bot(k[3:]) for n, k in players.items() if k.startswith("py:")}
     engine.save(state, state_path)
     runs: list[dict] = []
     while state.phase != "done":
@@ -146,8 +151,16 @@ def main(argv: list[str] | None = None) -> int:
                         state = engine.load(state_path)
                         BOTS[kind[4:]](state, name, phase)
                         engine.save(state, state_path)
+                elif name in own_bots:
+                    with engine.locked(state_path):
+                        state = engine.load(state_path)
+                        error = student.take_turn(own_bots[name], state, name, phase)
+                        if error:
+                            engine._log(state, name, "bot_error", {"detail": error}, ok=False, code="BOT_ERROR")
+                            print(f"{name} crashed in round {state.round + 1}, {phase}: {error}", flush=True)
+                        engine.save(state, state_path)
             state = engine.load(state_path)
-            agents = {n: k for n, k in players.items() if not k.startswith("bot:")}
+            agents = {n: k for n, k in players.items() if not k.startswith(("bot:", "py:"))}
             with ThreadPoolExecutor(max_workers=args.parallel) as pool:   # agents of one phase in parallel
                 futures = [pool.submit(run_agent, n, Path(k), state_path, out, phase, state, args.model,
                                        args.max_turns, args.timeout) for n, k in agents.items()]

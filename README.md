@@ -17,6 +17,10 @@ The arena opens one stage per session. `git pull` adds the new files and one pag
 Once, install as `stages/stage-1.md` says. After that, open the page with the highest number and follow only that page. You don't push to this repo: your changes go in
 `my.config.json` and `my-team/`, which Git ignores here.
 
+## Homework
+
+[`homework/`](homework/) is yours: a bot that you build from session to session, in your own roombook repo.
+
 ## Score
 
 Points for every need covered at the end of the week by a booking you hold (right day, room large enough,
