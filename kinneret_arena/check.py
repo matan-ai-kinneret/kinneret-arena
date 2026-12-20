@@ -3,6 +3,7 @@
     python -m kinneret_arena.check 1 ../roombook-py/arena-bot
     python -m kinneret_arena.check 1 ../roombook-py/arena-bot --fresh     other weeks than the usual ones
 
+    python -m kinneret_arena.check challenges ../roombook-py/arena-bot    after step 2: five challenges
     python -m kinneret_arena.check hidden1 ../roombook-py/arena-bot       the hidden tasks, one session later
 
 It tells you what went wrong and where to look. It does not tell you how to fix it.
@@ -79,13 +80,14 @@ def decisions(folder: Path, step: int) -> tuple[bool, str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", help="1, 2, 3, or hidden1, hidden2, hidden3")
+    ap.add_argument("step", help="1, 2, 3, challenges, or hidden1, hidden2, hidden3")
     ap.add_argument("folder", type=Path, help="your arena-bot folder")
     ap.add_argument("--fresh", action="store_true", help="play random weeks, not the usual ones")
     args = ap.parse_args(argv)
     hidden = args.step.startswith("hidden")
+    named = hidden or args.step == "challenges"
     try:
-        step = importlib.import_module(f"kinneret_arena.check_{args.step if hidden else 'step' + args.step}")
+        step = importlib.import_module(f"kinneret_arena.check_{args.step if named else 'step' + args.step}")
     except ModuleNotFoundError:
         when = " It opens in the session after the step." if hidden else ""
         raise SystemExit(f"error: {args.step} is not open yet. Did you run git pull?{when}") from None
@@ -96,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     for title, ok, detail in step.run(args.folder, seeds):
         failed += not ok
         print(f"{'PASS' if ok else 'FAIL'}  {title}\n      {detail}", flush=True)
-    done = "You found them all." if hidden else f"Step {args.step} is done. The hidden tasks are not in this check."
+    done = "You found them all." if hidden else "All of them, silver too." if named else f"Step {args.step} is done. The hidden tasks are not in this check."
     print(f"\n{done if not failed else str(failed) + ' still to do.'}")
     return 1 if failed else 0
 

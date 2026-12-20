@@ -49,10 +49,10 @@ def load_bot(path: str | Path):
     return module.play
 
 
-def take_turn(play, state, name: str, phase: str) -> str:
+def take_turn(play, state, name: str, phase: str, game=None) -> str:
     """One turn. A crash loses the rest of the turn, not the match. Returns the error, or ""."""
     try:
-        play(Game(state, name), phase)
+        play(game or Game(state, name), phase)
     except Exception as err:  # noqa: BLE001  any error in student code must not stop the other players
         last = traceback.extract_tb(err.__traceback__)[-1]
         return f"{type(err).__name__}: {err} ({Path(last.filename).name}, line {last.lineno})"

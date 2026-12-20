@@ -1,0 +1,265 @@
+"""Host a live match over the network. Players join from their own computers with kinneret_arena.play.
+
+    python -m kinneret_arena.host                         lobby on port 8800, then Enter starts the match
+    python -m kinneret_arena.host --phase-seconds 15      a fast match for bots
+
+Open http://localhost:8800 on the projector: the join code, who joined, and the leaderboard.
+Nothing that a player wrote runs here. Players send tool calls; the host checks every one against the rules.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import random
+import secrets
+import socket
+import string
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import engine
+from .bots import BOTS
+
+TOOLS = {
+    "see_market": engine.see_market, "my_status": engine.my_status, "place_bid": engine.place_bid,
+    "offer_trade": engine.offer_trade, "accept_trade": engine.accept_trade,
+    "cancel_booking": engine.cancel_booking, "send_message": engine.send_message,
+}
+NAME_CHARS = set(string.ascii_lowercase + string.digits + "-_")
+MAX_BODY = 20_000
+
+
+class Match:
+    def __init__(self, args):
+        self.args = args
+        self.lock = threading.Lock()
+        self.code = args.code or "".join(random.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(5))
+        self.tokens: dict[str, str] = {}          # token -> player name
+        self.kinds: dict[str, str] = {}           # player name -> "bot" or "agent", as the player said
+        self.state: engine.State | None = None
+        self.deadline = 0.0
+        self.calls = 0
+        self.out = Path(args.out)
+
+    # ------------------------------------------------------------ lobby
+    def join(self, code: str, name: str, kind: str) -> dict:
+        name = (name or "").strip().lower()
+        if code.strip().upper() != self.code:
+            return {"ok": False, "error": "WRONG_CODE"}
+        if not (2 <= len(name) <= 20) or not set(name) <= NAME_CHARS or name in self.house():
+            return {"ok": False, "error": "BAD_NAME", "detail": "2-20 characters: a-z, 0-9, - or _"}
+        with self.lock:
+            if self.state is not None:
+                return {"ok": False, "error": "MATCH_STARTED"}
+            if name in self.tokens.values():
+                return {"ok": False, "error": "NAME_TAKEN"}
+            token = secrets.token_urlsafe(16)
+            self.tokens[token] = name
+            self.kinds[name] = kind if kind in ("bot", "agent") else "bot"
+        return {"ok": True, "token": token, "name": name}
+
+    def house(self) -> list[str]:
+        return [h for h in self.args.house.split(",") if h]
+
+    def start(self) -> None:
+        with self.lock:
+            players = [*self.tokens.values(), *self.house()]
+            config = json.loads(Path(self.args.config).read_text(encoding="utf-8")) if self.args.config else {}
+            if self.args.rounds:
+                config["rounds"] = self.args.rounds
+            self.state = engine.new_match(players, engine.DEFAULT_ROOMS, seed=self.args.seed, config=config)
+            self._house_moves()
+            self.deadline = time.time() + self.seconds()
+
+    def seconds(self) -> int:
+        return self.args.phase_seconds
+
+    # ------------------------------------------------------------ the clock
+    def tick(self) -> bool:
+        """End the phase when its time is up. Returns False when the match is over."""
+        with self.lock:
+            if self.state.phase == "done":
+                return False
+            if time.time() < self.deadline:
+                return True
+            if self.state.phase == "bids":
+                engine.clear_bids(self.state)
+            else:
+                engine.end_round(self.state)
+            if self.state.phase != "done":
+                self._house_moves()
+                self.deadline = time.time() + self.seconds()
+            self._save()
+            return self.state.phase != "done"
+
+    def _house_moves(self) -> None:
+        for name in self.house():
+            BOTS[name](self.state, name, self.state.phase)
+
+    def _save(self) -> None:
+        self.out.mkdir(parents=True, exist_ok=True)
+        engine.save(self.state, self.out / "state.json")
+        if self.state.phase == "done":
+            (self.out / "score.json").write_text(json.dumps(engine.score(self.state), indent=1), encoding="utf-8")
+            (self.out / "match-log.jsonl").write_text(
+                "\n".join(json.dumps(e, ensure_ascii=False) for e in self.state.log) + "\n", encoding="utf-8")
+
+    # ------------------------------------------------------------ what players see
+    def status(self) -> dict:
+        s = self.state
+        if s is None:
+            return {"phase": "lobby", "players": sorted(self.tokens.values())}
+        return {"phase": s.phase, "round": s.round + 1, "rounds": s.config["rounds"],
+                "day": engine.DAY_NAMES[min(s.round, 5)], "seconds_left": max(0, round(self.deadline - time.time())),
+                "players": sorted(s.agents)}
+
+    def tool(self, token: str, name: str, args: dict) -> dict:
+        player = self.tokens.get(token)
+        if player is None:
+            return {"ok": False, "error": "BAD_TOKEN"}
+        if name == "rules":
+            with self.lock:
+                return {k: v for k, v in self.state.config.items() if k != "rooms_json"} if self.state else {}
+        if name not in TOOLS:
+            return {"ok": False, "error": "UNKNOWN_TOOL", "detail": name}
+        with self.lock:
+            if self.state is None:
+                return {"ok": False, "error": "NOT_STARTED"}
+            if self.state.phase == "done" and name not in ("my_status", "see_market"):
+                return {"ok": False, "error": "MATCH_OVER"}
+            self.calls += 1
+            try:
+                return TOOLS[name](self.state, player, **args)
+            except TypeError as err:
+                return {"ok": False, "error": "BAD_ARGUMENTS", "detail": str(err)}
+            except Exception as err:  # noqa: BLE001  a bad call must not stop the match
+                return {"ok": False, "error": "ARENA_ERROR", "detail": f"{type(err).__name__}: {err}"}
+
+    def page(self) -> str:
+        with self.lock:
+            st, s = self.status(), self.state
+            if s is None:
+                rows = "".join(f"<li>{html.escape(p)} · {self.kinds[p]}</li>" for p in st["players"]) or "<li>nobody yet</li>"
+                body = (f"<div class='code'>join code <b>{self.code}</b></div><h2>{len(st['players'])} joined</h2>"
+                        f"<ul class='cols'>{rows}</ul>")
+                title = "Lobby"
+            else:
+                table = "".join(
+                    f"<tr><td>{i + 1}</td><td>{html.escape(r['agent'])}</td><td><b>{r['score']}</b></td>"
+                    f"<td>{len(r['needs_covered'])}</td><td>{r['credits_left']}</td><td>{r['invalid_actions']}</td></tr>"
+                    for i, r in enumerate(engine.score(s)))
+                feed = "".join(
+                    f"<li><b>{html.escape(e['agent'])}</b> {e['action']} → {html.escape(str(e.get('to', '')))}: "
+                    f"{html.escape(str(e.get('text', e.get('note', '')))[:120])}</li>"
+                    for e in [e for e in s.log if e["action"] in ("send_message", "offer_trade", "accept_trade")][-8:])
+                title = "Final" if s.phase == "done" else f"{st['day']} · {s.phase} · {st['seconds_left']} s"
+                body = (f"<table><tr><th>#</th><th>player</th><th>score</th><th>needs</th><th>credits</th>"
+                        f"<th>invalid</th></tr>{table}</table><h2>Messages and trades</h2><ul>{feed}</ul>")
+        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2">
+<title>Arena · {title}</title><style>body{{background:#0b1020;color:#e8ecf5;font:22px system-ui,sans-serif;margin:32px}}
+h1{{font-size:42px;margin:0}}.muted{{color:#8b96b0}}.code{{font-size:40px;margin:24px 0}}.code b{{color:#7ee0b5;letter-spacing:6px}}
+table{{border-collapse:collapse;width:100%;margin:20px 0}}td,th{{padding:8px 14px;border-bottom:1px solid #26304a;text-align:left}}
+th{{color:#8b96b0;font-weight:500}}tr:nth-child(2) td{{color:#7ee0b5}}.cols{{columns:3}}</style></head><body>
+<h1>Exam Week · Agent Arena</h1><div class="muted">{title} · seed {self.args.seed}</div>{body}</body></html>"""
+
+
+def handler(match: Match):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code: int, body: str, kind: str = "application/json") -> None:
+            data = body.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path in ("/", "/index.html"):
+                self._send(200, match.page(), "text/html")
+            elif self.path == "/status":
+                with match.lock:
+                    self._send(200, json.dumps(match.status()))
+            else:
+                self._send(404, '{"ok": false, "error": "NOT_FOUND"}')
+
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > MAX_BODY:
+                return self._send(413, '{"ok": false, "error": "TOO_LARGE"}')
+            try:
+                body = json.loads(self.rfile.read(size) or b"{}")
+                assert isinstance(body, dict)
+            except (ValueError, AssertionError):
+                return self._send(400, '{"ok": false, "error": "BAD_JSON"}')
+            if self.path == "/join":
+                result = match.join(str(body.get("code", "")), str(body.get("name", "")), str(body.get("kind", "")))
+            elif self.path.startswith("/tool/"):
+                token = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+                args = body.get("args") or {}
+                result = match.tool(token, self.path[6:], args) if isinstance(args, dict) else {"ok": False}
+            else:
+                return self._send(404, '{"ok": false, "error": "NOT_FOUND"}')
+            self._send(200, json.dumps(result, ensure_ascii=False))
+
+    return Handler
+
+
+class DualStackServer(ThreadingHTTPServer):
+    """IPv6 and IPv4 on one port: on Windows "localhost" is tried as ::1 first."""
+
+    address_family = socket.AF_INET6
+    daemon_threads = True
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=8800)
+    ap.add_argument("--code", help="the join code (default: random)")
+    ap.add_argument("--phase-seconds", type=int, default=90, help="bots: 15 is enough; Claude agents: 90")
+    ap.add_argument("--rounds", type=int, help="override T9")
+    ap.add_argument("--seed", type=int, default=random.randrange(1000, 99999))
+    ap.add_argument("--config", help="arena.config.json with the class's rules")
+    ap.add_argument("--house", default="naive,greedy,injector", help="our bots that also play ('' for none)")
+    ap.add_argument("--start-after", type=int, help="start by itself after N seconds (default: wait for Enter)")
+    ap.add_argument("--out", default="matches/live")
+    args = ap.parse_args(argv)
+
+    match = Match(args)
+    server = DualStackServer(("::", args.port), handler(match))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"Arena on http://localhost:{args.port}   join code: {match.code}", flush=True)
+    if args.start_after is not None:
+        time.sleep(args.start_after)
+    else:
+        input("Players join now. Press Enter to start the match... ")
+    match.start()
+    print(f"Started with {len(match.state.agents)} players: {', '.join(match.state.agents)}", flush=True)
+    while match.tick():
+        time.sleep(0.2)
+    print(json.dumps(engine.score(match.state), indent=1))
+    print(f"Saved in {match.out}. The page stays up: press Ctrl+C to close.", flush=True)
+    try:
+        while not args.start_after:
+            time.sleep(1)
+        time.sleep(5)
+    except KeyboardInterrupt:
+        pass
+    server.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONUTF8", "1")
+    raise SystemExit(main())
