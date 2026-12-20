@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 packages = ["kinneret_arena"]
 
 [tool.setuptools.package-data]
-kinneret_arena = ["data/*.json"]
+kinneret_arena = ["data/*.json", "static/*.html"]
 
 [tool.ruff]
 line-length = 120

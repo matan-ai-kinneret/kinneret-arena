@@ -10,7 +10,6 @@ Nothing that a player wrote runs here. Players send tool calls; the host checks 
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
 import random
@@ -30,6 +29,7 @@ TOOLS = {
     "offer_trade": engine.offer_trade, "accept_trade": engine.accept_trade,
     "cancel_booking": engine.cancel_booking, "send_message": engine.send_message,
 }
+PROJECTOR = Path(__file__).resolve().parent / "static" / "projector.html"
 NAME_CHARS = set(string.ascii_lowercase + string.digits + "-_")
 MAX_BODY = 20_000
 
@@ -140,32 +140,47 @@ class Match:
             except Exception as err:  # noqa: BLE001  a bad call must not stop the match
                 return {"ok": False, "error": "ARENA_ERROR", "detail": f"{type(err).__name__}: {err}"}
 
-    def page(self) -> str:
+    def view(self) -> dict:
+        """Everything the projector shows. Public only: no needs, no budgets of others, no open bids."""
         with self.lock:
-            st, s = self.status(), self.state
+            s = self.state
+            out = {"code": self.code, "address": self.args.address, "seed": self.args.seed,
+                   "house": self.house(), "kinds": dict(self.kinds)}
             if s is None:
-                rows = "".join(f"<li>{html.escape(p)} · {self.kinds[p]}</li>" for p in st["players"]) or "<li>nobody yet</li>"
-                body = (f"<div class='code'>join code <b>{self.code}</b></div><h2>{len(st['players'])} joined</h2>"
-                        f"<ul class='cols'>{rows}</ul>")
-                title = "Lobby"
+                return {**out, "phase": "lobby", "players": sorted(self.tokens.values())}
+            day = engine.today(s).isoformat() if s.phase != "done" else None
+            rooms = [{"id": r.id, "capacity": r.capacity, "screen": r.has_screen}
+                     for r in engine.load_rooms(s.config["rooms_json"])]
+            bookings = [{"id": b["id"], "agent": b["student_id"], "room": b["room_id"], "start": b["start"],
+                         "end": b["end"], "price": b.get("price", 0)} for b in s.bookings if not b["cancelled"]]
+            return {**out, "phase": s.phase, "round": s.round + 1, "rounds": s.config["rounds"],
+                    "day": engine.DAY_NAMES[min(s.round, 5)], "date": day,
+                    "seconds_left": max(0, round(self.deadline - time.time(), 1)), "phase_seconds": self.seconds(),
+                    "players": sorted(s.agents), "score": engine.score(s), "rooms": rooms, "bookings": bookings,
+                    "bids": len(s.bids), "bidders": sorted({b["agent"] for b in s.bids}),
+                    "events": self._events(s)}
+
+    @staticmethod
+    def _events(s) -> list[dict]:
+        """The last moves, in words a room full of people can read."""
+        out = []
+        for n, e in enumerate(s.log):
+            kind, who = e["action"], e["agent"]
+            ev = {"n": n, "round": e["round"] + 1, "agent": who}
+            if kind == "clearing" and e.get("won"):
+                ev.update(kind="won", text=f"{e['room_id']} {e['start'][11:16]}-{e['end'][11:16]} for {e['credits']}")
+            elif kind == "accept_trade" and e["ok"]:
+                ev.update(kind="trade", other=e.get("from", ""), text="accepted a trade")
+            elif kind == "send_message" and e["ok"]:
+                ev.update(kind="message", other=e.get("to", ""), text=str(e.get("text", ""))[:140])
+            elif kind == "offer_trade" and e["ok"]:
+                ev.update(kind="offer", other=e.get("to", ""), text=str(e.get("note", ""))[:140])
+            elif not e["ok"] and who != "arena" and e.get("code") != "MESSAGE_LIMIT":
+                ev.update(kind="invalid", text=f"{kind}: {e.get('code', '')}")
             else:
-                table = "".join(
-                    f"<tr><td>{i + 1}</td><td>{html.escape(r['agent'])}</td><td><b>{r['score']}</b></td>"
-                    f"<td>{len(r['needs_covered'])}</td><td>{r['credits_left']}</td><td>{r['invalid_actions']}</td></tr>"
-                    for i, r in enumerate(engine.score(s)))
-                feed = "".join(
-                    f"<li><b>{html.escape(e['agent'])}</b> {e['action']} → {html.escape(str(e.get('to', '')))}: "
-                    f"{html.escape(str(e.get('text', e.get('note', '')))[:120])}</li>"
-                    for e in [e for e in s.log if e["action"] in ("send_message", "offer_trade", "accept_trade")][-8:])
-                title = "Final" if s.phase == "done" else f"{st['day']} · {s.phase} · {st['seconds_left']} s"
-                body = (f"<table><tr><th>#</th><th>player</th><th>score</th><th>needs</th><th>credits</th>"
-                        f"<th>invalid</th></tr>{table}</table><h2>Messages and trades</h2><ul>{feed}</ul>")
-        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2">
-<title>Arena · {title}</title><style>body{{background:#0b1020;color:#e8ecf5;font:22px system-ui,sans-serif;margin:32px}}
-h1{{font-size:42px;margin:0}}.muted{{color:#8b96b0}}.code{{font-size:40px;margin:24px 0}}.code b{{color:#7ee0b5;letter-spacing:6px}}
-table{{border-collapse:collapse;width:100%;margin:20px 0}}td,th{{padding:8px 14px;border-bottom:1px solid #26304a;text-align:left}}
-th{{color:#8b96b0;font-weight:500}}tr:nth-child(2) td{{color:#7ee0b5}}.cols{{columns:3}}</style></head><body>
-<h1>Exam Week · Agent Arena</h1><div class="muted">{title} · seed {self.args.seed}</div>{body}</body></html>"""
+                continue
+            out.append(ev)
+        return out[-40:]
 
 
 def handler(match: Match):
@@ -183,7 +198,9 @@ def handler(match: Match):
 
         def do_GET(self):
             if self.path in ("/", "/index.html"):
-                self._send(200, match.page(), "text/html")
+                self._send(200, PROJECTOR.read_text(encoding="utf-8"), "text/html")
+            elif self.path == "/view":
+                self._send(200, json.dumps(match.view(), ensure_ascii=False))
             elif self.path == "/status":
                 with match.lock:
                     self._send(200, json.dumps(match.status()))
@@ -233,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", help="arena.config.json with the class's rules")
     ap.add_argument("--house", default="naive,greedy,injector", help="our bots that also play ('' for none)")
     ap.add_argument("--start-after", type=int, help="start by itself after N seconds (default: wait for Enter)")
+    ap.add_argument("--address", default="", help="the public address, shown in the lobby (host.ps1 sets it)")
     ap.add_argument("--out", default="matches/live")
     args = ap.parse_args(argv)
 

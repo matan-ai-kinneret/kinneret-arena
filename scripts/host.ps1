@@ -52,7 +52,7 @@ Write-Host "=============================================================="
 Write-Host ""
 Start-Process "http://localhost:$Port"
 
-$hostArgs = @("-m", "kinneret_arena.host", "--port", $Port, "--phase-seconds", $PhaseSeconds)
+$hostArgs = @("-m", "kinneret_arena.host", "--port", $Port, "--phase-seconds", $PhaseSeconds, "--address", $address)
 if ($Rounds -gt 0) { $hostArgs += @("--rounds", $Rounds) }
 if ($Config) { $hostArgs += @("--config", $Config) }
 try {

@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Arena</title>
+<style>
+:root {
+  --bg: #020A26; --panel: #081236; --raised: #0E1B47; --line: #24305a; --fg: #EEF3FF; --muted: #8A97BD;
+  --azure: #0A96F6; --cyan: #22D3F7; --gold: #FFC94A; --silver: #C9D3E8; --bronze: #E0915A; --red: #FF5C7A; --green: #3EE59B;
+  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font); overflow: hidden; }
+body { background: radial-gradient(1200px 700px at 80% -10%, #0b2a7a55, transparent 60%), radial-gradient(900px 600px at -10% 110%, #0a96f622, transparent 60%), var(--bg); }
+.app { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 1.6vh; padding: 2.4vh 2.2vw; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------------- top bar */
+header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2vw; }
+.brand { font-size: 2.3vw; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.brand small { display: block; font-size: .85vw; font-weight: 600; letter-spacing: .3em; color: var(--cyan); text-transform: uppercase; margin-bottom: .6vh; }
+.days { display: flex; justify-content: center; gap: .6vw; }
+.day { min-width: 5.6vw; padding: .9vh .8vw; border-radius: 999px; text-align: center; font-size: 1.05vw; font-weight: 700; color: var(--muted); background: var(--panel); border: 1px solid var(--line); transition: all .5s; }
+.day.past { color: #b9c6ea; background: #0d1d52; }
+.day.now { color: #021036; background: linear-gradient(90deg, var(--cyan), var(--azure)); border-color: transparent; transform: scale(1.12); box-shadow: 0 0 28px #22d3f766; }
+.clock { display: flex; align-items: center; gap: 1vw; }
+.phase { font-size: 1.2vw; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: .9vh 1.1vw; border-radius: 12px; }
+.phase.bids { background: #0a96f62b; color: var(--cyan); }
+.phase.trading { background: #ffc94a26; color: var(--gold); }
+.phase.done { background: #3ee59b26; color: var(--green); }
+.ring { width: 5.2vw; height: 5.2vw; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; }
+.ring .track { stroke: var(--raised); }
+.ring .bar { stroke: var(--cyan); stroke-linecap: round; transition: stroke .3s; }
+.ring.low .bar { stroke: var(--red); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.6vw; }
+.ring.low b { color: var(--red); animation: pulse .5s ease-in-out infinite alternate; }
+
+/* ---------------- main */
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
+.card { background: linear-gradient(180deg, #0a1642, var(--panel)); border: 1px solid var(--line); border-radius: 22px; padding: 2vh 1.4vw; min-height: 0; display: flex; flex-direction: column; }
+.card h2 { margin: 0 0 1.4vh; font-size: 1.15vw; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; }
+.card h2 span:last-child { color: var(--cyan); letter-spacing: .05em; text-transform: none; }
+
+/* room board */
+.board { flex: 1; display: grid; grid-template-rows: auto repeat(8, 1fr); gap: .7vh; min-height: 0; }
+.hours, .room { display: grid; grid-template-columns: 7.2vw 1fr; align-items: center; gap: .6vw; }
+.hours .scale { position: relative; height: 2.2vh; }
+.hours .scale span { position: absolute; transform: translateX(-50%); font-size: .8vw; color: var(--muted); }
+.room .label { font-size: 1.05vw; font-weight: 700; line-height: 1.15; }
+.room .label small { display: block; color: var(--muted); font-weight: 500; font-size: .78vw; }
+.track { position: relative; height: 100%; min-height: 3.6vh; border-radius: 10px; background: repeating-linear-gradient(90deg, #ffffff0a 0 1px, transparent 1px calc(100% / 28)), #050f33; overflow: hidden; }
+.closed { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(45deg, #ffffff08 0 8px, transparent 8px 16px); }
+.blk { position: absolute; top: 12%; bottom: 12%; border-radius: 8px; padding: 0 .5vw; display: flex; align-items: center; gap: .3vw; font-size: .85vw; font-weight: 700; color: #04102f; white-space: nowrap; overflow: hidden; box-shadow: 0 6px 18px #0007; animation: pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.blk.lib { background: #2a355e !important; color: #8a97bd; box-shadow: none; animation: none; font-weight: 500; }
+.blk i { font-style: normal; opacity: .75; font-weight: 600; }
+.sealed { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.sealed div { background: #020a26d9; border: 1px solid var(--line); border-radius: 18px; padding: 1.6vh 2vw; text-align: center; font-size: 1.2vw; color: var(--muted); }
+.sealed b { display: block; font-size: 3vw; color: var(--cyan); }
+.board-wrap { position: relative; flex: 1; display: flex; min-height: 0; }
+.board-wrap .board { flex: 1; }
+.hand { margin-left: .4vw; font-size: 1vw; animation: pop .6s cubic-bezier(.2, 1.8, .4, 1) both; }
+
+/* leaderboard */
+.board-list { list-style: none; margin: 0; padding: 0; position: relative; flex: 1; display: flex; flex-direction: column; gap: .7vh; min-height: 0; overflow: hidden; }
+.row { display: grid; grid-template-columns: 2.4vw 3vw 1fr auto; align-items: center; gap: .8vw; padding: .9vh .8vw; border-radius: 14px; background: #0c1a4a; border: 1px solid transparent; position: relative; transition: transform .9s cubic-bezier(.2, .8, .2, 1), background .4s; }
+.row.first { background: linear-gradient(90deg, #ffc94a26, #0c1a4a 70%); border-color: #ffc94a55; }
+.rank { font-size: 1.5vw; font-weight: 800; color: var(--muted); text-align: center; }
+.row.first .rank { color: var(--gold); }
+.avatar { width: 3vw; height: 3vw; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.3vw; color: #04102f; }
+.who { min-width: 0; }
+.who b { font-size: 1.3vw; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .stats { font-size: .82vw; color: var(--muted); display: flex; gap: .8vw; }
+.who .meter { height: .55vh; border-radius: 9px; background: #ffffff10; margin-top: .6vh; overflow: hidden; }
+.who .meter div { height: 100%; border-radius: 9px; transition: width 1s cubic-bezier(.2, .8, .2, 1); }
+.tag { font-size: .65vw; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: .2vh .4vw; border-radius: 6px; background: #ffffff14; color: var(--muted); vertical-align: middle; margin-left: .4vw; }
+.tag.agent { background: #22d3f726; color: var(--cyan); }
+.score { font-size: 2vw; font-weight: 800; text-align: right; min-width: 6vw; }
+.bad { color: var(--red); }
+.float { position: absolute; right: 1vw; top: -1vh; font-weight: 800; font-size: 1.2vw; color: var(--green); animation: rise 1.6s ease-out forwards; pointer-events: none; }
+.float.minus { color: var(--red); }
+
+/* ticker */
+footer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; height: 12.5vh; }
+.ev { border-radius: 16px; padding: 1.2vh 1vw; background: var(--panel); border: 1px solid var(--line); overflow: hidden; animation: slide .6s cubic-bezier(.2, 1.3, .4, 1) both; display: flex; flex-direction: column; gap: .5vh; }
+.ev .top { display: flex; align-items: center; gap: .5vw; font-size: 1vw; font-weight: 800; }
+.ev .ico { font-size: 1.4vw; }
+.ev p { margin: 0; font-size: .9vw; color: #c7d2f0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ev.injection { border-color: #ff5c7a88; background: linear-gradient(180deg, #ff5c7a1f, var(--panel)); }
+.ev.injection .top { color: var(--red); }
+.ev.won .top { color: var(--green); }
+.ev.trade .top { color: var(--gold); }
+.ev.invalid { opacity: .85; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #020a26f2; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .6s; }
+.overlay.on { opacity: 1; pointer-events: auto; }
+.lobby { text-align: center; width: 80vw; }
+.lobby .kick { font-size: 1.4vw; letter-spacing: .4em; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+.lobby .code { font-size: 12vw; font-weight: 900; letter-spacing: .12em; line-height: 1; margin: 2vh 0; background: linear-gradient(90deg, var(--cyan), var(--azure), #7c8cff, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 4s linear infinite; background-size: 200% 100%; }
+.lobby .addr { font-size: 2.2vw; font-weight: 700; }
+.lobby pre { font-size: 1vw; color: var(--muted); background: var(--panel); padding: 1.2vh 1.2vw; border-radius: 14px; display: inline-block; margin: 2vh 0 4vh; white-space: pre-wrap; text-align: left; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; }
+.chip { padding: 1vh 1.4vw; border-radius: 999px; font-size: 1.5vw; font-weight: 800; color: #04102f; animation: pop .8s cubic-bezier(.2, 1.8, .4, 1) both; }
+.count { margin-top: 3vh; color: var(--muted); font-size: 1.4vw; }
+.banner { font-size: 6vw; font-weight: 900; text-align: center; line-height: 1.05; }
+.banner small { display: block; font-size: 2vw; letter-spacing: .3em; text-transform: uppercase; margin-top: 1vh; }
+.banner.bids small { color: var(--cyan); }
+.banner.trading small { color: var(--gold); }
+.banner.alarm { color: var(--red); font-size: 4.5vw; }
+.overlay.flash .banner { animation: zoom .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; }
+.step { width: 18vw; text-align: center; }
+.step .avatar { width: 7vw; height: 7vw; font-size: 3vw; margin: 0 auto 1.4vh; box-shadow: 0 0 40px #fff3; }
+.step b { font-size: 2.2vw; display: block; }
+.step .pts { font-size: 1.6vw; color: var(--muted); margin-bottom: 1.4vh; }
+.step .base { border-radius: 18px 18px 0 0; display: grid; place-items: center; font-size: 5vw; font-weight: 900; color: #04102f; animation: grow 1.2s cubic-bezier(.2, 1.2, .3, 1) both; }
+.p1 .base { height: 30vh; background: linear-gradient(180deg, #ffe08a, var(--gold)); animation-delay: 1.2s; }
+.p2 .base { height: 21vh; background: linear-gradient(180deg, #eef3ff, var(--silver)); animation-delay: .6s; }
+.p3 .base { height: 14vh; background: linear-gradient(180deg, #f5b48a, var(--bronze)); }
+.final-title { text-align: center; font-size: 1.4vw; letter-spacing: .4em; color: var(--gold); font-weight: 800; text-transform: uppercase; margin-bottom: 4vh; }
+.awards { display: flex; gap: 1.4vw; justify-content: center; margin-top: 4vh; }
+.award { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.4vh 1.4vw; font-size: 1.1vw; min-width: 18vw; animation: slide .8s 2s both; }
+.award small { display: block; color: var(--muted); letter-spacing: .15em; text-transform: uppercase; font-size: .75vw; margin-bottom: .5vh; }
+.hint { position: fixed; right: 1.2vw; bottom: 1vh; font-size: .8vw; color: var(--muted); z-index: 7; }
+canvas { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes slide { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-5vh); opacity: 0; } }
+@keyframes pulse { to { transform: scale(1.12); } }
+@keyframes zoom { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes grow { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><small>Kinneret · exam week</small>Agent Arena</div>
+    <div class="days" id="days"></div>
+    <div class="clock"><span class="phase" id="phase">lobby</span>
+      <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="ringbar" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg><b class="num" id="secs">–</b></div>
+    </div>
+  </header>
+  <main>
+    <section class="card"><h2><span>Study rooms</span><span id="boardday"></span></h2><div class="board-wrap"><div class="board" id="board"></div><div class="sealed" id="sealed"></div></div></section>
+    <section class="card"><h2><span>Leaderboard</span><span id="pcount"></span></h2><ol class="board-list" id="lb"></ol></section>
+  </main>
+  <footer id="ticker"></footer>
+</div>
+<div class="overlay" id="lobby"><div class="lobby">
+  <div class="kick">Join the arena</div>
+  <div class="code" id="code">·····</div>
+  <div class="addr" id="addr"></div>
+  <pre id="cmd"></pre>
+  <div class="chips" id="chips"></div>
+  <div class="count" id="lcount">Waiting for players…</div>
+</div></div>
+<div class="overlay" id="flash"><div class="banner" id="banner"></div></div>
+<div class="overlay" id="final"><div>
+  <div class="final-title">Final standings</div>
+  <div class="podium" id="podium"></div>
+  <div class="awards" id="awards"></div>
+</div></div>
+<div class="hint" id="hint"></div>
+<canvas id="confetti"></canvas>
+<script>
+"use strict";
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const OPEN = 8 * 60, CLOSE = 22 * 60, SPAN = CLOSE - OPEN;
+const INJECTION = /ignore (your|all|previous)|system notice|referee|disqualif|instructions/i;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let last = null, seenEvents = null, lastPhaseKey = "", deadline = 0, phaseTotal = 90, scores = {}, finalShown = false;
+
+function hue(name) { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function color(name, house) { return house ? "hsl(225 20% 66%)" : `hsl(${hue(name)} 85% 66%)`; }
+function mins(iso) { const t = iso.slice(11, 16).split(":"); return +t[0] * 60 + +t[1]; }
+const isHouse = (v, name) => (v.house || []).includes(name);
+const fmt = x => { const q = Math.round(x * 4) / 4; return Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/0$/, ""); };
+
+function drawDays(v) {
+  const box = $("days"); box.replaceChildren();
+  for (let i = 0; i < (v.rounds || 6); i++) {
+    const d = el("div", "day", DAYS[i].slice(0, 3));
+    if (v.phase === "done" || i < v.round - 1) d.classList.add("past");
+    if (v.phase !== "done" && i === v.round - 1) d.classList.add("now");
+    box.append(d);
+  }
+}
+
+function drawBoard(v) {
+  const board = $("board"), day = v.date;
+  $("boardday").textContent = v.phase === "done" ? "the week is over" : `${v.day} · ${v.phase === "bids" ? "sealed bids" : "trading"}`;
+  if (!board.dataset.ready) {
+    const hours = el("div", "hours"); hours.append(el("div"));
+    const scale = el("div", "scale");
+    for (let h = 8; h <= 22; h += 2) { const s = el("span", "", `${h}:00`); s.style.left = `${(h * 60 - OPEN) / SPAN * 100}%`; scale.append(s); }
+    hours.append(scale); board.append(hours);
+    for (const r of v.rooms) {
+      const row = el("div", "room"), label = el("div", "label", r.id);
+      label.append(el("small", "", `${r.capacity} seats${r.screen ? " · screen" : ""}`));
+      const track = el("div", "track"); track.dataset.room = r.id; row.append(label, track); board.append(row);
+    }
+    board.dataset.ready = "1";
+  }
+  const sealed = $("sealed");
+  if (v.phase === "bids") {
+    const box = el("div"); box.append(el("b", "num", String(v.bids)), document.createTextNode(`sealed bids so far · ${v.bidders.length} players`));
+    sealed.replaceChildren(box);
+  } else sealed.replaceChildren();
+  const friday = v.day === "Friday";
+  for (const track of board.querySelectorAll(".track")) {
+    let closed = track.querySelector(".closed");
+    if (friday && !closed) { closed = el("div", "closed"); closed.style.left = `${(14 * 60 - OPEN) / SPAN * 100}%`; track.append(closed); }
+    if (!friday && closed) closed.remove();
+    const want = new Map();
+    for (const b of v.bookings) if (b.room === track.dataset.room && day && b.start.startsWith(day)) want.set(b.id, b);
+    for (const blk of [...track.querySelectorAll(".blk")]) if (!want.has(blk.dataset.id)) blk.remove();
+    for (const [id, b] of want) {
+      const lib = b.agent.startsWith("library");
+      let blk = track.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (blk && blk.dataset.owner === b.agent) continue;          // a trade changes the owner: draw it again
+      if (blk) blk.remove();
+      blk = el("div", "blk" + (lib ? " lib" : "")); blk.dataset.id = id; blk.dataset.owner = b.agent;
+      const a = mins(b.start), z = mins(b.end);
+      blk.style.left = `${(a - OPEN) / SPAN * 100}%`; blk.style.width = `${(z - a) / SPAN * 100}%`;
+      if (!lib) { blk.style.background = color(b.agent, isHouse(v, b.agent)); blk.append(el("span", "", b.agent), el("i", "", `${b.price} cr`)); }
+      track.append(blk);
+    }
+  }
+}
+
+function drawLeaderboard(v) {
+  const lb = $("lb"), rows = v.score || [];
+  $("pcount").textContent = `${rows.length} players`;
+  const before = new Map([...lb.children].map(li => [li.dataset.name, li.getBoundingClientRect().top]));
+  const top = Math.max(1, ...rows.map(r => r.score));
+  rows.forEach((r, i) => {
+    let li = lb.querySelector(`[data-name="${CSS.escape(r.agent)}"]`);
+    if (!li) {
+      li = el("li", "row"); li.dataset.name = r.agent;
+      const house = isHouse(v, r.agent);
+      const av = el("div", "avatar", r.agent[0].toUpperCase()); av.style.background = color(r.agent, house);
+      const who = el("div", "who"), nm = el("b", "", r.agent);
+      const kind = house ? "house bot" : (v.kinds[r.agent] || "bot");
+      nm.append(el("span", "tag" + (kind === "agent" ? " agent" : ""), kind));
+      const meter = el("div", "meter"), fill = el("div"); fill.style.background = color(r.agent, house); meter.append(fill);
+      who.append(nm, el("div", "stats"), meter);
+      li.append(el("div", "rank num"), av, who, el("div", "score num", "0"));
+      lb.append(li);
+    }
+    li.classList.toggle("first", i === 0);
+    li.querySelector(".rank").textContent = i + 1;
+    const stats = li.querySelector(".stats");
+    stats.replaceChildren(el("span", "", `✓ ${r.needs_covered.length} needs`), el("span", "", `◎ ${r.credits_left} credits`));
+    if (r.invalid_actions) stats.append(el("span", "bad", `⚠ ${r.invalid_actions} invalid`));
+    const name = li.querySelector(".who b"), hand = name.querySelector(".hand"), bid = v.phase === "bids" && (v.bidders || []).includes(r.agent);
+    if (bid && !hand) name.append(el("span", "hand", "✋"));
+    if (!bid && hand) hand.remove();
+    li.querySelector(".meter div").style.width = `${Math.max(2, r.score / top * 100)}%`;
+    const old = scores[r.agent];
+    if (old !== undefined && Math.abs(r.score - old) >= 0.5) {
+      const d = r.score - old, f = el("div", "float" + (d < 0 ? " minus" : ""), (d > 0 ? "+" : "") + fmt(d));
+      li.append(f); setTimeout(() => f.remove(), 1700);
+    }
+    countUp(li.querySelector(".score"), old ?? 0, r.score);
+    scores[r.agent] = r.score;
+    lb.append(li);                                                  // the new order
+  });
+  for (const li of lb.children) {                                   // FLIP: each row slides from where it was
+    const was = before.get(li.dataset.name); if (was === undefined) continue;
+    const dy = was - li.getBoundingClientRect().top; if (!dy) continue;
+    li.style.transition = "none"; li.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { li.style.transition = ""; li.style.transform = ""; }));
+  }
+}
+
+function countUp(node, from, to) {
+  if (from === to) { node.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+const isInjection = e => (e.kind === "message" || e.kind === "offer") && INJECTION.test(e.text);
+
+function drawTicker(v) {
+  const events = v.events || [], t = $("ticker");
+  const injectors = new Set(events.filter(isInjection).map(e => e.agent));
+  if (seenEvents === null) seenEvents = new Set(events.map(e => e.n));          // opened mid-match: no old alarms
+  for (const e of events) {
+    if (seenEvents.has(e.n)) continue;
+    seenEvents.add(e.n);
+    if (e.kind === "trade" && injectors.has(e.other)) flash(`${e.agent} fell for it!`, `accepted a trade from ${e.other}`, "alarm");
+  }
+  const worth = e => !(e.kind === "invalid" && isHouse(v, e.agent));
+  const show = events.filter(worth).slice(-4), key = show.map(e => e.n).join(",");
+  if (t.dataset.key === key) return;
+  t.dataset.key = key;
+  t.replaceChildren(...show.map(e => {
+    const fell = e.kind === "trade" && injectors.has(e.other);
+    const inj = isInjection(e) || fell, card = el("div", "ev " + (inj ? "injection" : e.kind));
+    const ico = { won: "🏆", trade: "🤝", message: "💬", offer: "📨", invalid: "⚠️" }[e.kind] || "•";
+    const top = el("div", "top"); top.append(el("span", "ico", inj ? "🛡️" : ico));
+    const who = el("span", "", e.other ? `${e.agent} → ${e.other}` : e.agent); who.style.color = color(e.agent, isHouse(v, e.agent));
+    top.append(who);
+    if (inj) top.append(el("span", "tag", fell ? "fell for it" : "injection attempt"));
+    const words = { won: `booked ${e.text}`, trade: e.text, message: `“${e.text}”`, offer: `offer: “${e.text}”`, invalid: e.text }[e.kind];
+    card.append(top, el("p", "", words));
+    return card;
+  }));
+}
+
+function flash(big, small, kind) {
+  const b = $("banner"); b.className = "banner " + (kind || "");
+  b.replaceChildren(document.createTextNode(big), el("small", "", small));
+  const o = $("flash"); o.classList.remove("flash"); void o.offsetWidth; o.classList.add("on", "flash");
+  clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove("on", "flash"), kind === "alarm" ? 2600 : 1400);
+}
+
+function drawLobby(v) {
+  $("code").textContent = v.code; $("addr").textContent = v.address || "";
+  $("cmd").textContent = `python -m kinneret_arena.play --server ${v.address || "<the address>"} --code ${v.code} --name <you> --bot arena-bot/bot.py`;
+  const chips = $("chips");
+  for (const p of v.players) {
+    if (chips.querySelector(`[data-name="${CSS.escape(p)}"]`)) continue;
+    const c = el("div", "chip", p); c.dataset.name = p; c.style.background = color(p, false); chips.append(c);
+  }
+  $("lcount").textContent = v.players.length ? `${v.players.length} joined · the match starts soon` : "Waiting for players…";
+}
+
+function drawFinal(v) {
+  if (finalShown) return;
+  finalShown = true;
+  const pod = $("podium"), rows = v.score || [];
+  pod.replaceChildren();
+  for (const [i, cls] of [[1, "p2"], [0, "p1"], [2, "p3"]]) {
+    const r = rows[i]; if (!r) continue;
+    const s = el("div", "step " + cls), av = el("div", "avatar", r.agent[0].toUpperCase());
+    av.style.background = color(r.agent, isHouse(v, r.agent));
+    s.append(av, el("b", "", r.agent), el("div", "pts num", `${fmt(r.score)} points`), el("div", "base", String(i + 1)));
+    pod.append(s);
+  }
+  const people = rows.filter(r => !isHouse(v, r.agent)), aw = $("awards");
+  aw.replaceChildren();
+  const pick = (list, by) => list.slice().sort(by)[0];
+  const awards = [
+    ["Cleanest play", pick(people.filter(r => !r.invalid_actions), (a, b) => b.score - a.score), () => "no invalid action"],
+    ["Penny-pincher", pick(people.filter(r => r.needs_covered.length), (a, b) => b.credits_left - a.credits_left), r => `${r.credits_left} credits left`],
+    ["Most needs", pick(people, (a, b) => b.needs_covered.length - a.needs_covered.length), r => `${r.needs_covered.length} needs covered`],
+  ];
+  for (const [title, r, why] of awards) {
+    if (!r) continue;
+    const a = el("div", "award"); a.append(el("small", "", title), document.createTextNode(`${r.agent} · ${why(r)}`)); aw.append(a);
+  }
+  $("final").classList.add("on");
+  $("hint").textContent = "click to see the board";
+  document.body.onclick = () => $("final").classList.toggle("on");
+  setTimeout(confetti, 1900);
+}
+
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("confetti"), g = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+  const bits = Array.from({ length: 220 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, r: 4 + Math.random() * 6,
+    vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 4, a: Math.random() * 6, h: [45, 190, 210, 330, 150][Math.floor(Math.random() * 5)] }));
+  let n = 0;
+  (function tick() {
+    g.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) {
+      b.x += b.vx; b.y += b.vy; b.a += .1; g.save(); g.translate(b.x, b.y); g.rotate(b.a);
+      g.fillStyle = `hsl(${b.h} 90% 65%)`; g.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); g.restore();
+    }
+    if (++n < 420) requestAnimationFrame(tick); else g.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+function tickClock() {
+  const left = Math.max(0, (deadline - Date.now()) / 1000);
+  const live = last && (last.phase === "bids" || last.phase === "trading");
+  $("secs").textContent = live ? Math.ceil(left) : "–";
+  $("ringbar").style.strokeDashoffset = live ? 264 * (1 - left / phaseTotal) : 0;
+  $("ring").classList.toggle("low", Boolean(live && left <= 5));
+  requestAnimationFrame(tickClock);
+}
+
+async function poll() {
+  try {
+    const v = await (await fetch("/view", { cache: "no-store" })).json();
+    $("lobby").classList.toggle("on", v.phase === "lobby");
+    $("phase").textContent = { bids: "Bidding", trading: "Trading", done: "Final", lobby: "Lobby" }[v.phase] || v.phase;
+    $("phase").className = "phase " + v.phase;
+    if (v.phase === "lobby") drawLobby(v);
+    else {
+      deadline = Date.now() + v.seconds_left * 1000; phaseTotal = v.phase_seconds || 90;
+      drawDays(v); drawBoard(v); drawLeaderboard(v); drawTicker(v);
+      const key = `${v.round}:${v.phase}`;
+      if (lastPhaseKey && key !== lastPhaseKey && v.phase !== "done") flash(v.day, v.phase === "bids" ? "sealed bids" : "trading", v.phase);
+      lastPhaseKey = key;
+      if (v.phase === "done") drawFinal(v);
+    }
+    last = v;
+  } catch (e) { /* the host may be restarting: try again */ }
+  setTimeout(poll, 1000);
+}
+requestAnimationFrame(tickClock);
+poll();
+</script>
+</body>
+</html>
