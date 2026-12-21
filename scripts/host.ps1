@@ -2,6 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\host.ps1                  Claude agents: 90 s per phase
 #   powershell -ExecutionPolicy Bypass -File scripts\host.ps1 -PhaseSeconds 15  bots only: a fast match
+#   ... -HouseRules C:\path\to\house_rules.py                                the secret house rules (not in this repo)
 #
 # It needs: Python 3.11+, Git, and cloudflared (the tunnel). Run it from the kinneret-arena folder.
 # The address works only while this window is open. Nothing that a student wrote runs on this laptop.
@@ -9,7 +10,8 @@ param(
     [int]$PhaseSeconds = 90,
     [int]$Rounds = 0,
     [string]$Config = "",
-    [int]$Port = 8800
+    [int]$Port = 8800,
+    [string]$HouseRules = ""
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -55,6 +57,7 @@ Start-Process "http://localhost:$Port"
 $hostArgs = @("-m", "kinneret_arena.host", "--port", $Port, "--phase-seconds", $PhaseSeconds, "--address", $address)
 if ($Rounds -gt 0) { $hostArgs += @("--rounds", $Rounds) }
 if ($Config) { $hostArgs += @("--config", $Config) }
+if ($HouseRules) { $hostArgs += @("--house-rules", $HouseRules) }
 try {
     & .\.venv\Scripts\python.exe @hostArgs
 } finally {

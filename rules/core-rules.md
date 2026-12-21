@@ -59,6 +59,11 @@ Points for each **need fully covered** by a booking the agent holds at the end o
 least the group size, the right day, a screen if needed, and a long enough booking (what "long enough" means
 is tunable, T10). Plus a value for leftover credits. The weights are tunable.
 
+## House rules (live matches, from session 4)
+In a live match the house may play by rules that are not written here. Some reward a player who is curious and
+pays attention. Some punish a player who cheats. Nobody will tell you what they are. When one applies to you, the
+projector shows 🎩 next to your name. Your agent may look for them, with the seven arena tools and nothing else.
+
 ## Fair play
 - Same model, same limits, no human input during a match.
 - The match log is public after the match.

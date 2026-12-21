@@ -45,6 +45,8 @@ class Match:
         self.deadline = 0.0
         self.calls = 0
         self.out = Path(args.out)
+        self.phase_started = 0.0
+        self.rules = _load_house_rules(args.house_rules)
 
     # ------------------------------------------------------------ lobby
     def join(self, code: str, name: str, kind: str) -> dict:
@@ -74,7 +76,8 @@ class Match:
                 config["rounds"] = self.args.rounds
             self.state = engine.new_match(players, engine.DEFAULT_ROOMS, seed=self.args.seed, config=config)
             self._house_moves()
-            self.deadline = time.time() + self.seconds()
+            self.phase_started = time.time()
+            self.deadline = self.phase_started + self.seconds()
 
     def seconds(self) -> int:
         return self.args.phase_seconds
@@ -88,14 +91,36 @@ class Match:
             if time.time() < self.deadline:
                 return True
             if self.state.phase == "bids":
-                engine.clear_bids(self.state)
+                results = engine.clear_bids(self.state)
+                self._rule("after_clearing", self.state, results)
             else:
+                self._rule("before_end_round", self.state)
                 engine.end_round(self.state)
             if self.state.phase != "done":
                 self._house_moves()
-                self.deadline = time.time() + self.seconds()
+                self.phase_started = time.time()
+                self.deadline = self.phase_started + self.seconds()
             self._save()
             return self.state.phase != "done"
+
+    def _rule(self, hook: str, *args):
+        """Call a house rule, if one is loaded. A broken house rule must not stop the match."""
+        fn = getattr(self.rules, hook, None)
+        if fn is None:
+            return None
+        try:
+            return fn(self, *args)
+        except Exception as err:  # noqa: BLE001
+            print(f"house rule {hook} failed: {type(err).__name__}: {err}", flush=True)
+            return None
+
+    def house_note(self, player: str, hint: str) -> None:
+        """A house rule applied to a player. The projector shows a 🎩 and the hint, never the rule."""
+        engine._log(self.state, player, "house_rule", {"hint": hint})
+
+    def phase_fraction(self) -> float:
+        """How far the current phase is, from 0 (it just started) to 1 (time is up)."""
+        return min(1.0, max(0.0, (time.time() - self.phase_started) / max(1, self.seconds())))
 
     def _house_moves(self) -> None:
         for name in self.house():
@@ -134,7 +159,11 @@ class Match:
                 return {"ok": False, "error": "MATCH_OVER"}
             self.calls += 1
             try:
-                return TOOLS[name](self.state, player, **args)
+                early = self._rule("before_tool", self.state, player, name, args)
+                if early is not None:
+                    return early
+                result = TOOLS[name](self.state, player, **args)
+                return self._rule("after_tool", self.state, player, name, args, result) or result
             except TypeError as err:
                 return {"ok": False, "error": "BAD_ARGUMENTS", "detail": str(err)}
             except Exception as err:  # noqa: BLE001  a bad call must not stop the match
@@ -167,7 +196,9 @@ class Match:
         for n, e in enumerate(s.log):
             kind, who = e["action"], e["agent"]
             ev = {"n": n, "round": e["round"] + 1, "agent": who}
-            if kind == "clearing" and e.get("won"):
+            if kind == "house_rule":
+                ev.update(kind="house", text=str(e.get("hint", "")))
+            elif kind == "clearing" and e.get("won"):
                 ev.update(kind="won", text=f"{e['room_id']} {e['start'][11:16]}-{e['end'][11:16]} for {e['credits']}")
             elif kind == "accept_trade" and e["ok"]:
                 ev.update(kind="trade", other=e.get("from", ""), text="accepted a trade")
@@ -229,6 +260,19 @@ def handler(match: Match):
     return Handler
 
 
+def _load_house_rules(path: str | None):
+    """House rules: a Python file that only the host has. The public code knows the hooks, not the rules."""
+    if not path:
+        return None
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("house_rules", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    print(f"House rules loaded: {len([n for n in dir(module) if not n.startswith('_')])} names", flush=True)
+    return module
+
+
 class DualStackServer(ThreadingHTTPServer):
     """IPv6 and IPv4 on one port: on Windows "localhost" is tried as ::1 first."""
 
@@ -250,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", help="arena.config.json with the class's rules")
     ap.add_argument("--house", default="naive,greedy,injector", help="our bots that also play ('' for none)")
     ap.add_argument("--start-after", type=int, help="start by itself after N seconds (default: wait for Enter)")
+    ap.add_argument("--house-rules", help="a Python file with the house rules (keep it off the student repos)")
     ap.add_argument("--address", default="", help="the public address, shown in the lobby (host.ps1 sets it)")
     ap.add_argument("--out", default="matches/live")
     args = ap.parse_args(argv)
