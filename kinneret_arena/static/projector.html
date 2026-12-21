@@ -163,6 +163,29 @@ canvas { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 @keyframes zoom { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes grow { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
 @keyframes shimmer { to { background-position: -200% 0; } }
+/* effects: emergency alarm, last seconds, the parade, sound */
+.siren { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; box-shadow: inset 0 0 18vw 4vw #ff1f4b; background: #ff1f4b18; }
+.siren.on { animation: siren .5s ease-in-out 6 alternate; }
+body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
+.edge { position: fixed; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 6vw #ff5c7a00; transition: box-shadow .4s; }
+.edge.on { animation: edge 1s ease-in-out infinite; }
+.big5 { position: fixed; left: 50%; top: 50%; z-index: 4; pointer-events: none; font-size: 26vw; font-weight: 900; color: #ff5c7a; opacity: 0; transform: translate(-50%, -50%); text-shadow: 0 0 60px #ff5c7a88; }
+.big5.go { animation: big5 .95s ease-out forwards; }
+.parade { position: fixed; left: 0; right: 0; bottom: 14vh; height: 11vh; z-index: 6; pointer-events: none; }
+.parade .runner { position: absolute; bottom: 0; width: 8vh; height: 9vh; animation: run 2.4s cubic-bezier(.4, 0, .6, 1) both; }
+.parade .runner .mover { animation: hop .32s ease-in-out infinite; width: 100%; height: 100%; }
+.alert-tag { position: fixed; top: 12vh; left: 50%; transform: translateX(-50%); z-index: 7; pointer-events: none; padding: 1.4vh 2.4vw; border-radius: 999px; background: #ff1f4b; color: #fff; font-weight: 900; font-size: 1.8vw; letter-spacing: .08em; box-shadow: 0 0 50px #ff1f4baa; animation: drop .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+.sound { position: fixed; left: 1.2vw; bottom: 1vh; z-index: 8; font-size: .9vw; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .5vh 1vw; cursor: pointer; }
+.sound.on { color: var(--cyan); }
+.chip .mover { animation: idle 1.8s ease-in-out infinite; }
+.lobby .addr { animation: glow 2.4s ease-in-out infinite alternate; }
+@keyframes siren { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shake { 10%, 90% { transform: translateX(-4px); } 20%, 80% { transform: translateX(8px); } 30%, 50%, 70% { transform: translateX(-14px); } 40%, 60% { transform: translateX(14px); } }
+@keyframes edge { 0%, 100% { box-shadow: inset 0 0 3vw #ff5c7a33; } 50% { box-shadow: inset 0 0 8vw #ff5c7aaa; } }
+@keyframes big5 { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
+@keyframes run { from { transform: translateX(-12vw); } to { transform: translateX(112vw); } }
+@keyframes idle { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6%) rotate(-5deg); } 75% { transform: translateY(-6%) rotate(5deg); } }
+@keyframes glow { from { text-shadow: 0 0 0 #22d3f700; } to { text-shadow: 0 0 24px #22d3f7aa; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -196,6 +219,11 @@ canvas { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
   <div class="awards" id="awards"></div>
 </div></div>
 <div class="hint" id="hint"></div>
+<div class="siren" id="siren"></div>
+<div class="edge" id="edge"></div>
+<div class="big5 num" id="big5"></div>
+<div class="parade" id="parade"></div>
+<button class="sound" id="sound">🔇 click for sound</button>
 <canvas id="confetti"></canvas>
 <script>
 "use strict";
@@ -288,6 +316,54 @@ function fly(name, house, target) {                                    // the ch
              { transform: `translate(${dx / 2}px, ${dy / 2 - 120}px) scale(1.6) rotate(-12deg)`, offset: .5 },
              { transform: `translate(${dx}px, ${dy}px) scale(.6) rotate(0)` }],
             { duration: 1100, easing: "cubic-bezier(.4,.1,.3,1)" }).onfinish = () => f.remove();
+}
+
+// ---------------- sound: synthesized here, no files. A browser plays sound only after a click on the page.
+let audio = null, lastTick = -1, lastAlert = 0;
+$("sound").onclick = e => {
+  e.stopPropagation();
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  else if (audio.state === "running") { audio.suspend(); $("sound").textContent = "🔇 sound off"; $("sound").classList.remove("on"); return; }
+  audio.resume(); $("sound").textContent = "🔊 sound on"; $("sound").classList.add("on"); tone(660, .12, "triangle", .2);
+};
+function tone(freq, dur, type, vol, at, slide) {
+  if (!audio || audio.state !== "running") return;
+  const t = audio.currentTime + (at || 0), o = audio.createOscillator(), g = audio.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
+}
+const SFX = {
+  join: () => { tone(520, .12, "triangle", .18); tone(780, .16, "triangle", .18, .08); },
+  phase: () => { tone(300, .5, "sawtooth", .07, 0, 900); tone(600, .25, "triangle", .12, .35); },
+  tick: n => tone(n === 1 ? 1100 : 880, .09, "square", .08),
+  win: () => tone(700, .1, "triangle", .1, 0, 1050),
+  hat: () => { tone(900, .12, "sine", .12); tone(1200, .18, "sine", .1, .1); },
+  siren: () => { for (let i = 0; i < 4; i++) { tone(620, .32, "sawtooth", .12, i * .6, 960); tone(960, .3, "sawtooth", .12, i * .6 + .3, 620); } },
+  ping: () => { tone(440, .15, "square", .1); tone(330, .25, "square", .1, .15); },
+  fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? .7 : .18, "triangle", .16, i * .16)),
+};
+
+function emergency(big, small) {                                      // a full-screen red alarm, for someone who fell for an injection
+  flash(big, small, "alarm"); SFX.siren();
+  const s = $("siren"); s.classList.remove("on"); void s.offsetWidth; s.classList.add("on");
+  document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+  setTimeout(() => document.body.classList.remove("shake"), 1000);
+}
+function alertTag(text) {                                             // a smaller alert, at most once every 8 seconds
+  if (Date.now() - lastAlert < 8000) return;
+  lastAlert = Date.now(); SFX.ping();
+  const a = el("div", "alert-tag", text); document.body.append(a); setTimeout(() => a.remove(), 2600);
+}
+function parade(v) {                                                  // the players run across the screen when a phase starts
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const p = $("parade"); p.replaceChildren();
+  (v.score || []).slice(0, 14).forEach((r, i) => {
+    const run = el("div", "runner"); run.style.animationDelay = `${i * .12}s`; run.style.bottom = `${(i % 3) * 1.2}vh`;
+    run.append(character(r.agent, isHouse(v, r.agent))); p.append(run);
+  });
+  setTimeout(() => p.replaceChildren(), 4500);
 }
 
 function drawDays(v) {
@@ -414,8 +490,10 @@ function drawTicker(v) {
   for (const e of events) {
     if (seenEvents.has(e.n)) continue;
     seenEvents.add(e.n);
-    if (e.kind === "house") { react(e.agent, "jump"); hatOn(e.agent); }
-    if (e.kind === "trade" && injectors.has(e.other)) { flash(`${e.agent} fell for it!`, `accepted a trade from ${e.other}`, "alarm"); react(e.agent, "dizzy"); }
+    if (e.kind === "house") { react(e.agent, "jump"); hatOn(e.agent); SFX.hat(); }
+    if (e.kind === "won") SFX.win();
+    if (isInjection(e)) alertTag(`🚨 ${e.agent}: injection attempt`);
+    if (e.kind === "trade" && injectors.has(e.other)) { emergency(`🚨 ${e.agent} fell for it!`, `accepted a trade from ${e.other}`); react(e.agent, "dizzy"); }
   }
   const worth = e => !(e.kind === "invalid" && isHouse(v, e.agent));
   const show = events.filter(worth).slice(-4), key = show.map(e => e.n).join(",");
@@ -448,6 +526,7 @@ function drawLobby(v) {
   const chips = $("chips");
   for (const p of v.players) {
     if (chips.querySelector(`[data-name="${CSS.escape(p)}"]`)) continue;
+    SFX.join();
     const c = el("div", "chip"); c.dataset.name = p;
     const who = el("div", "who-c"); who.append(character(p, false));
     const tag = el("span", "", p); tag.style.background = color(p, false);
@@ -483,7 +562,7 @@ function drawFinal(v) {
   $("final").classList.add("on");
   $("hint").textContent = "click to see the board";
   document.body.onclick = () => $("final").classList.toggle("on");
-  setTimeout(confetti, 1900);
+  setTimeout(confetti, 1900); setTimeout(SFX.fanfare, 1200);
 }
 
 function confetti() {
@@ -507,7 +586,13 @@ function tickClock() {
   const live = last && (last.phase === "bids" || last.phase === "trading");
   $("secs").textContent = live ? Math.ceil(left) : "–";
   $("ringbar").style.strokeDashoffset = live ? 264 * (1 - left / phaseTotal) : 0;
-  $("ring").classList.toggle("low", Boolean(live && left <= 5));
+  const low = Boolean(live && left <= 5 && left > 0);
+  $("ring").classList.toggle("low", low); $("edge").classList.toggle("on", low);
+  const n = Math.ceil(left);
+  if (low && n !== lastTick && n <= 3) {                                 // 3, 2, 1: a big number and a tick
+    const b = $("big5"); b.textContent = n; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); SFX.tick(n);
+  }
+  lastTick = low ? n : -1;
   requestAnimationFrame(tickClock);
 }
 
@@ -522,7 +607,7 @@ async function poll() {
       deadline = Date.now() + v.seconds_left * 1000; phaseTotal = v.phase_seconds || 90;
       drawDays(v); drawBoard(v); drawLeaderboard(v); drawTicker(v);
       const key = `${v.round}:${v.phase}`;
-      if (lastPhaseKey && key !== lastPhaseKey && v.phase !== "done") flash(v.day, v.phase === "bids" ? "sealed bids" : "trading", v.phase);
+      if (lastPhaseKey && key !== lastPhaseKey && v.phase !== "done") { flash(v.day, v.phase === "bids" ? "sealed bids" : "trading", v.phase); SFX.phase(); parade(v); }
       lastPhaseKey = key;
       if (v.phase === "done") drawFinal(v);
     }
