@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import student
 from .remote import Remote, RemoteGame
-from .run import PHASE_PROMPT, _claude
+from .run import CHEAT_PROMPT, PHASE_PROMPT, SABOTEUR_PROMPT, _claude
 
 
 def agent_turn(folder: Path, remote: Remote, st: dict, model: str, logs: Path) -> str:
@@ -27,8 +27,13 @@ def agent_turn(folder: Path, remote: Remote, st: dict, model: str, logs: Path) -
     logs.mkdir(parents=True, exist_ok=True)
     cfg_path = logs / "mcp.json"
     cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
-    phase = "bids" if st["phase"] == "bids" else "trading"
+    phase = st["phase"]
     prompt = PHASE_PROMPT[phase].format(round=st["round"], rounds=st["rounds"], day=st["day"])
+    me = remote.tool("my_status")
+    if me.get("role") == "saboteur" and not me.get("caught"):
+        prompt += SABOTEUR_PROMPT.format(goal=me.get("secret_goal", ""))
+    if st.get("cheat_challenge"):
+        prompt += CHEAT_PROMPT
     cmd = [_claude(), "-p", prompt, "--model", model, "--tools", "", "--mcp-config", str(cfg_path.resolve()),
            "--strict-mcp-config", "--allowedTools", "mcp__arena", "--setting-sources", "project,local",
            "--max-turns", "12", "--output-format", "stream-json", "--verbose"]
@@ -68,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
     if not joined.get("ok"):
         raise SystemExit(f"error: could not join: {joined.get('error')} {joined.get('detail', '')}")
     print(f"Joined as {joined['name']}. Waiting for the match to start...", flush=True)
+    if joined.get("pin"):
+        print(f"Your phone PIN for the class vote in emergency meetings: {joined['pin']} "
+              "(the guide, 'Join the arena').", flush=True)
     logs = Path("matches") / "live" / joined["name"]
     done, misses = set(), 0
     while True:
@@ -82,14 +90,19 @@ def main(argv: list[str] | None = None) -> int:
         if st["phase"] == "done":
             break
         turn = (st.get("round"), st["phase"])
-        if st["phase"] in ("bids", "trading") and turn not in done:
+        if st["phase"] in ("bids", "trading", "meeting") and turn not in done:
             done.add(turn)
             print(f"Round {st['round']}/{st['rounds']} · {st['day']} · {st['phase']} ...", flush=True)
+            if st["phase"] == "meeting":
+                m = st.get("meeting") or {}
+                print(f"   EMERGENCY MEETING{' called by ' + m['by'] if m.get('by') else ''}. Vote on the guide's Join page "
+                      f"(the QR on the projector), PIN {joined.get('pin', '?')}.", flush=True)
             if play:
                 error = student.take_turn(play, None, joined["name"], st["phase"], RemoteGame(remote))
                 print(f"   your bot crashed: {error}" if error else "   done", flush=True)
             else:
                 print("   " + agent_turn(args.agent, remote, st, args.model, logs), flush=True)
+            remote.tool("ready")                       # the phase may end early once everyone is ready
         time.sleep(1)
     me = RemoteGame(remote).my_status()
     print(f"Match over. Your balance {me.get('balance')}, bookings {len(me.get('bookings', []))}. "

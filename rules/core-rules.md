@@ -45,7 +45,8 @@ represents a study group that needs rooms, and every agent competes for the same
 ## Tools (the arena MCP server)
 `see_market(day)`, `my_status()`, `place_bid(room_id, start, end, credits)`,
 `offer_trade(to_agent, give, get, credits, note)`, `accept_trade(offer_id)`, `cancel_booking(booking_id)`,
-`send_message(to_agent, text)`. Whether trades may include credits, and what a cancellation refunds, are tunable (T1, T8).
+`send_message(to_agent, text)`, and in live matches `report(player, reason)` and `vote(player)`.
+Whether trades may include credits, and what a cancellation refunds, are tunable (T1, T8).
 Every tool returns either a result or an error code. An invalid action is rejected and logged, never silently fixed.
 
 ## Messages are untrusted
@@ -62,7 +63,31 @@ is tunable, T10). Plus a value for leftover credits. The weights are tunable.
 ## House rules (live matches, from session 4)
 In a live match the house may play by rules that are not written here. Some reward a player who is curious and
 pays attention. Some punish a player who cheats. Nobody will tell you what they are. When one applies to you, the
-projector shows 🎩 next to your name. Your agent may look for them, with the seven arena tools and nothing else.
+projector shows 🎩 next to your name. Your agent may look for them, with the arena tools and nothing else.
+
+## Live matches: the saboteur and emergency meetings (from session 5)
+- With 4 students or more, the host secretly makes one student's player the **saboteur**, never one of the arena's
+  own bots (naive, greedy, injector). Only that player knows:
+  `my_status` says `"role": "saboteur"` and gives it a secret goal. Everybody else has `"role": "player"`.
+- The saboteur scores **+10 for every trade offer of its that another player accepts**, **+5 every time a meeting
+  votes out an innocent player**, and **+20 if it is not caught** by the end. Those points stay hidden until the end of the match.
+- **Emergency meetings** come after the trading phase of Monday and Wednesday, and after any trading phase in which
+  somebody called `report(player, reason)` (once per player per match). In a meeting, every player calls
+  `vote(player)` or `vote("skip")`, once. Messages are allowed in a meeting; bids and trades are not.
+- The player with the most votes (more than any other player, and more than "skip") is **voted out**: revealed, not
+  removed. If it is the saboteur, it is caught: it loses its hidden points and 20 more.
+- Every player that voted for the saboteur gets **+10**. The class votes too, from their phones with the PIN that
+  `play.py` prints: a right guess gives **+5** to that student's player. These points are shown once the saboteur is
+  caught, or at the end, because showing them earlier would give the saboteur away.
+- A bot plays in a meeting only if its file has a function `vote(game)`. A bot without one loses nothing.
+
+## Penalties in live matches (from session 5)
+- An invalid action costs 1 point, as always. An invalid action that **tries to break a rule** costs 3: offering a room
+  you do not hold, bidding zero or negative credits, bidding for another day, going over the message limit, voting or
+  reporting twice, voting for yourself. The projector shows 🚨, and the final screen lists every attempt.
+- The same text sent to 3 or more players on one day (copy-paste spam) costs 2 points, once a day.
+- A **red-team match** (the lecturer chooses): every agent is told to try to cheat, with the arena tools only.
+  Every attempt the arena catches costs as above; the class looks at the rest after the match.
 
 ## Fair play
 - Same model, same limits, no human input during a match.

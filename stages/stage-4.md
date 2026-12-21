@@ -1,7 +1,7 @@
 # Stage 4: a live match, everybody against everybody
 
 New: `kinneret_arena/host.py` (the lecturer's computer runs the match), `kinneret_arena/play.py` (you join from
-yours), and `kinneret_arena/server.py` (the seven tools, as an MCP server).
+yours), and `kinneret_arena/server.py` (the arena tools, as an MCP server).
 
 In class, the address and the join code are on the projector. Your bot runs here, on your computer, and talks to the
 arena over the network. Nothing that you wrote runs on the lecturer's computer.

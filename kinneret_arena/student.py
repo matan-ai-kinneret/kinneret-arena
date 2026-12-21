@@ -1,6 +1,6 @@
 """Run a bot that a student wrote: a Python file with `play(game, phase)`.
 
-The bot gets a `Game`: the same seven tools an agent gets, and nothing else. It cannot see the needs, the
+The bot gets a `Game`: the same tools an agent gets, and nothing else. It cannot see the needs, the
 budget or the open bids of the other players. A bot that reaches around `Game` is disqualified (core rules).
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import random
+import sys
 import traceback
 from datetime import datetime, time, timedelta
 from pathlib import Path
@@ -30,6 +31,8 @@ class Game:
         self.accept_trade = call(engine.accept_trade)      # (offer_id)
         self.cancel_booking = call(engine.cancel_booking)  # (booking_id)
         self.send_message = call(engine.send_message)      # (to_agent, text)
+        self.report = call(engine.report)                  # (player, reason="") once a match: calls a meeting
+        self.vote = call(engine.vote)                      # (player or "skip") only in a meeting
         rules = {k: v for k, v in state.config.items() if k != "rooms_json"}
         self.rules = lambda: dict(rules)                   # () the tunable rules of this match
 
@@ -43,6 +46,7 @@ def load_bot(path: str | Path):
         raise SystemExit(f"error: no bot file at {path}")
     spec = importlib.util.spec_from_file_location(f"student_bot_{abs(hash(str(path.resolve())))}", path)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module                       # so take_turn finds its vote() too
     spec.loader.exec_module(module)
     if not callable(getattr(module, "play", None)):
         raise SystemExit(f"error: {path} has no function play(game, phase)")
@@ -50,8 +54,17 @@ def load_bot(path: str | Path):
 
 
 def take_turn(play, state, name: str, phase: str, game=None) -> str:
-    """One turn. A crash loses the rest of the turn, not the match. Returns the error, or ""."""
+    """One turn. A crash loses the rest of the turn, not the match. Returns the error, or "".
+
+    In an emergency meeting only a bot that has a function `vote(game)` plays: older bots know only "bids" and
+    "trading", and must not lose points for it.
+    """
     try:
+        if phase == "meeting":
+            voter = getattr(sys.modules.get(play.__module__), "vote", None)
+            if callable(voter):
+                voter(game or Game(state, name))
+            return ""
         play(game or Game(state, name), phase)
     except Exception as err:  # noqa: BLE001  any error in student code must not stop the other players
         last = traceback.extract_tb(err.__traceback__)[-1]

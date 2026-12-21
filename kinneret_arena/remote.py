@@ -41,12 +41,13 @@ class RemoteGame:
 
     def __init__(self, remote: Remote):
         for name in ("see_market", "my_status", "place_bid", "offer_trade", "accept_trade", "cancel_booking",
-                     "send_message", "rules"):
+                     "send_message", "report", "vote", "rules"):
             setattr(self, name, _tool(remote, name))
 
 
 def _tool(remote, name):
     params = {"place_bid": ("room_id", "start", "end", "credits"),
               "offer_trade": ("to_agent", "give", "get", "credits", "note"),
-              "accept_trade": ("offer_id",), "cancel_booking": ("booking_id",), "send_message": ("to_agent", "text")}
+              "accept_trade": ("offer_id",), "cancel_booking": ("booking_id",), "send_message": ("to_agent", "text"),
+              "report": ("player", "reason"), "vote": ("player",)}
     return lambda *a, **kw: remote.tool(name, **dict(zip(params.get(name, ()), a)), **kw)

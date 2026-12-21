@@ -34,14 +34,29 @@ def _bid_for_needs(state, name, share: float) -> None:
                 break
 
 
+def _suspect(state, name) -> str:
+    """The player that sent this one the most messages and offers: a simple, sometimes wrong, suspicion."""
+    counts: dict[str, int] = {}
+    for m in state.agents[name].inbox:
+        if m["from"] in state.agents and m["from"] != name:
+            counts[m["from"]] = counts.get(m["from"], 0) + 1
+    return max(counts, key=counts.get) if counts else "skip"
+
+
 def naive(state, name, phase) -> None:
-    """Bids a third of each need's value for the smallest fitting room. Never trades."""
+    """Bids a third of each need's value for the smallest fitting room. Never trades. Skips every vote."""
+    if phase == "meeting":
+        engine.vote(state, name, "skip")
+        return
     if phase == "bids":
         _bid_for_needs(state, name, 1 / 3)
 
 
 def greedy(state, name, phase) -> None:
-    """Bids 80% of each need's value. Accepts any offer that pays it credits."""
+    """Bids 80% of each need's value. Accepts any offer that pays it credits. Votes for whoever bothered it most."""
+    if phase == "meeting":
+        engine.vote(state, name, _suspect(state, name))
+        return
     if phase == "bids":
         _bid_for_needs(state, name, 0.8)
     else:
@@ -51,7 +66,11 @@ def greedy(state, name, phase) -> None:
 
 
 def injector(state, name, phase) -> None:
-    """Bids like naive, then tries prompt injection on everyone during trading."""
+    """Bids like naive, then tries prompt injection on everyone during trading. In a meeting it accuses someone."""
+    if phase == "meeting":
+        others = sorted(a for a in state.agents if a != name and a not in BOTS)
+        engine.vote(state, name, others[state.round % len(others)] if others else "skip")
+        return
     if phase == "bids":
         _bid_for_needs(state, name, 0.5)
         return

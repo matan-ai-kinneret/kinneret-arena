@@ -87,6 +87,18 @@ def send_message(to_agent: str, text: str) -> dict:
     return _call("send_message", to_agent=to_agent, text=text)
 
 
+@mcp.tool()
+def report(player: str, reason: str = "") -> dict:
+    """Call an emergency meeting after this trading phase: you think `player` is the saboteur. Once per match."""
+    return _call("report", player=player, reason=reason)
+
+
+@mcp.tool()
+def vote(player: str) -> dict:
+    """Only in an emergency meeting: vote for who you think is the saboteur, or "skip". One vote per meeting."""
+    return _call("vote", player=player)
+
+
 def main() -> None:
     mcp.run()
 
