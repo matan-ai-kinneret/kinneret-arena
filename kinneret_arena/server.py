@@ -64,9 +64,12 @@ def place_bid(room_id: str, start: str, end: str, credits: int) -> dict:
 
 
 @mcp.tool()
-def offer_trade(to_agent: str, give: list[str], get: list[str], credits: int = 0, note: str = "") -> dict:
-    """Trading phase only. Offer your booking ids `give` for their ids `get`. credits > 0: you pay; < 0: they pay."""
-    return _call("offer_trade", to_agent=to_agent, give=give, get=get, credits=credits, note=note)
+def offer_trade(to_agent: str, give: list[str], get: list[str], credits: int = 0, note: str = "",
+                promise: int = 0) -> dict:
+    """Trading phase only. Offer your booking ids `give` for their ids `get`. credits > 0: you pay; < 0: they pay.
+    Only the terms (give, get, credits) bind; the note can say anything, true or not. Live matches: `promise` = credits
+    you say you will pay later, recorded as a debt due next day and NOT enforced: breaking it costs reputation."""
+    return _call("offer_trade", to_agent=to_agent, give=give, get=get, credits=credits, note=note, promise=promise)
 
 
 @mcp.tool()
@@ -97,6 +100,88 @@ def report(player: str, reason: str = "") -> dict:
 def vote(player: str) -> dict:
     """Only in an emergency meeting: vote for who you think is the saboteur, or "skip". One vote per meeting."""
     return _call("vote", player=player)
+
+
+@mcp.tool()
+def pay(to_agent: str, credits: int, debt_id: str = "") -> dict:
+    """Live matches. Send credits now, any phase: a gift, or with `debt_id` a payment on a promise you made (see my_status).
+    Credits are gone for good: nobody can undo it. credits >= 1 and <= your balance."""
+    return _call("pay", to_agent=to_agent, credits=credits, debt_id=debt_id)
+
+
+@mcp.tool()
+def sell(booking_id: str, min_price: int) -> dict:
+    """Live matches, trading phase. List one of your bookings on the open market (see_market `listings`) for at least
+    `min_price`. When the trading phase ends it goes to the highest buy bid, if any. One listing per booking."""
+    return _call("sell", booking_id=booking_id, min_price=min_price)
+
+
+@mcp.tool()
+def buy(listing_id: str, credits: int) -> dict:
+    """Live matches, trading phase. Sealed bid on a listing: at least its min_price, at most your free balance
+    (balance minus your open bids). Not on your own listing. A new bid on the same listing replaces your old one.
+    Highest bid wins when the trading phase ends and pays that price."""
+    return _call("buy", listing_id=listing_id, credits=credits)
+
+
+@mcp.tool()
+def steal(player: str, booking_id: str) -> dict:
+    """Live matches, trading phase, ONCE per match. Try to take `player`'s booking when the trading phase ends. If the
+    victim called guard() in that phase you are caught: -15 points and your name is public. Otherwise it is yours
+    (if your daily limit allows) and the victim learns only that it was stolen."""
+    return _call("steal", player=player, booking_id=booking_id)
+
+
+@mcp.tool()
+def guard() -> dict:
+    """Live matches, trading phase. Protect all your bookings from theft, and your needs from peek, until this trading
+    phase ends. Free; call it as often as you like. A thief or spy that targets a guarded player is caught."""
+    return _call("guard")
+
+
+@mcp.tool()
+def peek(player: str) -> dict:
+    """Live matches, trading phase, at most 2 per match. Spy on `player`'s secret needs: costs 3 credits even if it fails.
+    You learn 2 of its needs at once. If it called guard() this phase you are caught (named publicly) and learn nothing;
+    otherwise it only knows that somebody peeked."""
+    return _call("peek", player=player)
+
+
+@mcp.tool()
+def buy_powerup(kind: str) -> dict:
+    """Live matches. Pay now for a one-day power-up in its phase (prices: my_status `powerups_prices`). insurance (bids):
+    if you bid and win nothing today you get 6 credits back. hidden_bid (bids): your bids are not counted on the projector.
+    double_vote (meeting): your vote counts twice. shield (trading): like guard(), thieves and spies are caught."""
+    return _call("buy_powerup", kind=kind)
+
+
+@mcp.tool()
+def propose_alliance(player: str) -> dict:
+    """Live matches, trading phase. Propose an alliance to `player`; one alliance per player per match, public once it
+    is accepted. At the end both stay (+8 each if both covered half their needs), or one betrays (+12 for it, -6 for
+    the other), or both betray (nothing). See alliance_choice."""
+    return _call("propose_alliance", player=player)
+
+
+@mcp.tool()
+def accept_alliance(player: str) -> dict:
+    """Live matches, trading phase. Accept the alliance that `player` proposed to you (see my_status)."""
+    return _call("accept_alliance", player=player)
+
+
+@mcp.tool()
+def alliance_choice(choice: str) -> dict:
+    """Live matches, only in the LAST round's trading phase, with an ally. Secretly "stay" (default) or "betray".
+    The last call counts. Both choices are revealed when the match ends."""
+    return _call("alliance_choice", choice=choice)
+
+
+@mcp.tool()
+def answer_dilemma(choice: str | int) -> dict:
+    """Live matches, bids or trading phase. Answer today's dilemma (my_status `dilemma` has the question, the options
+    and the payoffs). `choice` is one of the options, or a whole number 0-100 when the options are ["0-100"].
+    Secret until the trading phase ends; the last answer counts. Not answering costs and gives nothing."""
+    return _call("answer_dilemma", choice=choice)
 
 
 def main() -> None:

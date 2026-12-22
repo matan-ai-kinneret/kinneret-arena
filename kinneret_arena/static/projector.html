@@ -60,9 +60,14 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 .room .rh { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; }
 .room .rh b { font-size: 1.15rem; }
 .room .rh span { font-size: .85rem; color: var(--muted); white-space: nowrap; }
-.room .occ { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-end; gap: .3rem .5rem; min-height: 0; }
+.room .occ { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-end; gap: .3rem .5rem; min-height: 0; overflow: hidden; }
+.room .occ.many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: end; gap: .1rem .4rem; }      /* 2 to 4 bookings never climb over the room number */
 .occ .who { display: flex; align-items: center; gap: .3rem; font-size: .9rem; font-weight: 800; }
 .occ .who .mini { width: 1.9rem; height: 2.1rem; flex: none; }
+.occ.many .who { font-size: .78rem; gap: .2rem; min-width: 0; }
+.occ.many .who .mini { width: 1.25rem; height: 1.4rem; }
+.occ.many .who > span:not(.mini) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.occ.many .who small { white-space: nowrap; }
 .occ .who small { color: var(--muted); font-weight: 700; }
 .occ .more { font-size: .85rem; color: var(--muted); align-self: center; }
 .door { position: absolute; bottom: -2px; left: 50%; width: 30%; height: 4px; transform: translateX(-50%); background: var(--bg); }
@@ -105,7 +110,8 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 .morep { text-align: center; color: var(--muted); font-size: .95rem; padding-top: .2rem; }
 
 /* the event line and the legend */
-.feed { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; height: 3.6rem; }
+.ev.verdict { width: auto; text-align: left; }                /* .verdict is the overlay's class too */
+.feed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; height: 3.6rem; }
 .ev { border-radius: 14px; padding: .4rem .8rem; background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; overflow: hidden; animation: slide .6s cubic-bezier(.2, 1.3, .4, 1) both; }
 .ev .ico { font-size: 1.5rem; }
 .ev .tx { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
@@ -114,6 +120,28 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 .ev.won { border-color: #3ee59b66; }
 .ev.trade { border-color: #ffc94a66; }
 .ev.house { border-color: #c084fc99; background: linear-gradient(90deg, #a855f72e, var(--panel)); }
+.ev.leak { border-color: #ff1f4b; background: linear-gradient(90deg, #ff1f4b40, var(--panel)); }
+.ev.shield { border-color: #3ee59bcc; background: linear-gradient(90deg, #3ee59b33, var(--panel)); }
+.shield-badge { position: absolute; right: -.35rem; bottom: -.2rem; font-size: 1.1rem; filter: drop-shadow(0 0 6px #3ee59b); pointer-events: none; }
+.step .shield-badge { font-size: 2.2rem; right: 1.6rem; bottom: .2rem; }
+.step .held { display: block; font-size: 1rem; color: var(--green); font-weight: 800; margin: -.5rem 0 .6rem; }
+.banner.leak { color: #ff1f4b; font-size: 5rem; text-shadow: 0 0 40px #ff1f4baa; }
+.banner.shield { color: var(--green); font-size: 4rem; }
+.ev.theft, .ev.theft_caught, .ev.spy_caught, .ev.promise_broken { border-color: #ff4d6d; background: linear-gradient(90deg, #ff4d6d40, var(--panel)); }
+.ev.sale { border-color: #ffc94a99; background: linear-gradient(90deg, #ffc94a26, var(--panel)); }
+.ev.promise_kept { border-color: #3ee59b66; }
+.ev.spy { border-color: #c084fc99; background: linear-gradient(90deg, #a855f72e, var(--panel)); }
+.lowband { display: grid; gap: .45rem; }
+.mstrip { display: flex; align-items: center; gap: 1.1rem; font-size: .95rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .22rem .9rem; white-space: nowrap; overflow: hidden; }
+.mstrip[hidden] { display: none; }
+.mstrip .mk { font-weight: 900; color: var(--gold); letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; }
+.mstrip b { color: var(--fg); }
+.mstrip .last { display: flex; gap: .9rem; overflow: hidden; min-width: 0; }
+.mstrip .fresh { color: var(--gold); animation: pop .6s both; }
+.banner.theft { color: var(--red); font-size: 5.5rem; text-shadow: 0 0 40px #ff1f4baa; }
+.banner.redhand { color: #ff8da1; font-size: 4.2rem; text-shadow: 0 0 36px #ff1f4b88; }
+.coinfly { position: fixed; z-index: 7; pointer-events: none; font-size: 2rem; filter: drop-shadow(0 0 8px #ffc94a); }
+.broken-ico { position: absolute; left: 50%; top: -45%; transform: translateX(-50%); font-size: 1.6rem; animation: rise 2.6s ease-out forwards; pointer-events: none; z-index: 2; }
 .ev.report, .ev.meeting, .ev.verdict { border-color: #ff4d6d; background: linear-gradient(90deg, #ff4d6d40, var(--panel)); }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.1rem; font-size: .9rem; color: var(--muted); padding: .35rem .6rem; border-top: 1px solid var(--line); }
 .legend b { color: var(--fg); }
@@ -123,9 +151,12 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 /* overlays */
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #020a26fa; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .6s; }
 .overlay.on { opacity: 1; pointer-events: auto; }
+.overlay.above { z-index: 7; }                              /* a theft banner shows over an emergency meeting */
 .lobby { text-align: center; width: 88vw; }
 .lobby .kick { font-size: 1.3rem; letter-spacing: .4em; color: var(--cyan); font-weight: 800; text-transform: uppercase; }
 .lobby .code { font-size: 10rem; font-weight: 900; letter-spacing: .12em; line-height: 1; margin: 1rem 0; background: linear-gradient(90deg, var(--cyan), var(--azure), #7c8cff, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 4s linear infinite; background-size: 200% 100%; }
+.lobby .code.hidden { animation: none; opacity: .25; }
+.nocode { font-size: 1.6rem; font-weight: 800; color: var(--gold); margin: -.4rem 0 1rem; }
 .lobby .how { font-size: 1.6rem; font-weight: 800; }
 .lobby .how span { color: var(--cyan); }
 .lobby .addr { font-size: 1rem; color: var(--muted); margin: .6rem 0 1.6rem; }
@@ -163,6 +194,8 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 .seat .ch { width: 4.2rem; height: 4.6rem; margin: 0 auto; }
 .seat b { font-size: .95rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .voted { position: absolute; top: -.2rem; right: .2rem; background: var(--green); color: #022; font-weight: 900; border-radius: 999px; font-size: .8rem; padding: .05rem .4rem; animation: pop .5s both; }
+.crowd .seat { width: 4.6rem; } .crowd .seat .ch { width: 3rem; height: 3.3rem; } .crowd .seat b { font-size: .8rem; line-height: 1.1; }
+.crowd .seat .voted { right: .1rem; padding: 0 .3rem; }
 .seat.accused .ch { filter: drop-shadow(0 0 14px var(--red)); }
 .phone { background: var(--panel); border: 2px solid var(--red); border-radius: 22px; padding: 1.4rem; text-align: center; }
 .phone .big { font-size: 3.6rem; }
@@ -207,6 +240,55 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 .hint { position: fixed; right: 1rem; bottom: .4rem; font-size: .8rem; color: var(--muted); z-index: 9; }
 canvas { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
 
+/* the 3D building (/?3d=1, or the key 3): it takes the floor map's place in the same card */
+#b3d { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 14px; }
+#b3d[hidden] { display: none; }
+#b3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: auto; pointer-events: auto; }
+body.v3d main { grid-template-columns: minmax(0, 2.7fr) minmax(0, 1fr); }
+body.v3d #map { display: none; }
+body.v3d main > .card:first-child { position: relative; padding: .4rem; }
+body.v3d main > .card:first-child h2 { position: absolute; z-index: 3; left: 1.3rem; right: 1.3rem; top: .8rem; margin: 0; pointer-events: none; text-shadow: 0 1px 6px #000; }
+body.v3d .feed, body.v3d .dstrip { height: 3.4rem; }
+
+/* the dilemma of the day, how the class split, and what the councils said */
+.lowrow { display: flex; gap: .8rem; min-width: 0; }
+.lowrow .feed { flex: 1; min-width: 0; }
+.dstrip:not([hidden]) + .feed { grid-template-columns: minmax(0, 1fr); }               /* the dilemma shares the row: one event, the newest */
+.dstrip:not([hidden]) + .feed .ev:not(:last-child) { display: none; }
+.dstrip { flex: 2.2; height: 3.6rem; overflow: hidden; display: flex; align-items: center; gap: .9rem; background: linear-gradient(90deg, #7c3aed33, var(--panel) 60%); border: 1px solid #c084fc99; border-radius: 14px; padding: .2rem .9rem; min-width: 0; }
+.dstrip[hidden] { display: none; }
+.dstrip .dk { font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--violet); font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.dstrip .dk b { display: block; font-size: 1.05rem; letter-spacing: 0; text-transform: none; color: var(--fg); }
+.dstrip .dt { flex: 1; font-size: .85rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dstrip .dn { text-align: center; white-space: nowrap; color: var(--muted); font-size: .85rem; }
+.dstrip .dn b { display: block; font-size: 1.6rem; color: var(--gold); line-height: 1; }
+#dreveal { z-index: 7; background: radial-gradient(circle at 50% 30%, #2a1660, #020a26 75%); }
+.drev { width: 76vw; text-align: center; }
+.drev .kick { font-size: 1.2rem; letter-spacing: .4em; color: var(--violet); font-weight: 900; text-transform: uppercase; }
+.drev h1 { font-size: 3.6rem; margin: .3rem 0 1.4rem; font-weight: 900; }
+.drev .dbar { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 6rem; align-items: center; gap: 1rem; margin: .8rem 0; font-size: 2rem; font-weight: 900; text-transform: capitalize; }
+.drev .dbar span { text-align: right; }
+.drev .dbar .track { height: 3.2rem; background: #ffffff10; border-radius: 12px; overflow: hidden; }
+.drev .dbar i { display: block; height: 100%; border-radius: 12px; transform-origin: left; animation: grow-x 1.6s .5s cubic-bezier(.2, .8, .2, 1) both; }
+.drev .dbar b { text-align: left; }
+.drev .alike { font-size: 2.6rem; font-weight: 900; color: var(--gold); margin-top: 1.2rem; animation: pop .7s 2.1s both; }
+.drev .out { font-size: 1.8rem; line-height: 1.35; margin-top: 1.4rem; animation: slide .7s 2.4s both; }
+.quotes { margin: .8rem auto 0; width: 92vw; }
+.quotes[hidden] { display: none; }
+.quotes h2 { margin: 0 0 .5rem; text-align: center; font-size: .9rem; letter-spacing: .3em; text-transform: uppercase; color: var(--violet); }
+.quotes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.quotes li { box-sizing: border-box; flex: 0 0 calc((100% - 2rem) / 6); background: var(--panel); border: 1px solid #c084fc66; border-radius: 12px; padding: .3rem .55rem; font-size: .78rem; line-height: 1.22; animation: slide .8s 2.4s both; overflow-wrap: anywhere; }
+.quotes li b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quotes li span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+#final.hasq .p1 .base { height: 13vh; } #final.hasq .p2 .base { height: 9vh; } #final.hasq .p3 .base { height: 7vh; }
+#final.hasq .final-title { margin-bottom: 1.5vh; }
+#final.hasq .step .avatar { width: 5rem; height: 5.6rem; margin-bottom: .2rem; }
+#final.hasq .step .pts { margin-bottom: .3rem; }
+#final.hasq .base { font-size: 2.6rem; }
+#final.hasq .reveal, #final.hasq .awards { margin-top: .5rem; }
+#final.hasq .award { padding: .3rem .8rem; min-width: 11rem; font-size: .9rem; }
+#final.hasq .step b { font-size: 1.4rem; }
+
 /* characters */
 .char { display: block; width: 100%; height: 100%; overflow: visible; }
 .char .bodyg { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -217,6 +299,8 @@ canvas { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
 .mover.party { animation: hop .8s ease-in-out infinite; }
 .crown { position: absolute; left: 50%; top: -40%; transform: translateX(-50%); font-size: 1.2rem; animation: pop .7s both; pointer-events: none; }
 .dizzy-ico { position: absolute; left: 50%; top: -45%; transform: translateX(-50%); font-size: 1.2rem; animation: rise 2.6s ease-out forwards; pointer-events: none; }
+.emoji-fly { position: fixed; z-index: 7; pointer-events: none; font-size: 2.2rem; animation: emoji 2.4s ease-out forwards; text-shadow: 0 2px 12px #0008; }
+@keyframes emoji { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -1rem) scale(1.3); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx, 0px)), -9rem) scale(1); opacity: 0; } }
 .flyer { position: fixed; z-index: 4; pointer-events: none; }
 
 /* effects */
@@ -234,6 +318,43 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
 .sound { position: fixed; left: 1rem; bottom: .4rem; z-index: 9; font-size: .8rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; cursor: pointer; }
 .sound.on { color: var(--cyan); }
 
+/* gameplay layers: the event of the day, badges, alliances */
+.mid { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; }
+.evchip { font-size: 1rem; font-weight: 900; padding: .15rem .9rem; border-radius: 999px; background: linear-gradient(90deg, #ffc94a33, #c084fc33); border: 1px solid var(--gold); color: var(--gold); white-space: nowrap; animation: pop .6s both; }
+.evchip[hidden] { display: none; }
+.room.closed { border-style: dashed; border-color: #4a5680; background: #0a0f24; }
+.room.closed .rh, .room.closed .occ { filter: grayscale(1); opacity: .35; }
+.room .wrench { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; pointer-events: none; animation: pop .6s both; }
+.banner.event { color: var(--gold); font-size: 4.6rem; text-shadow: 0 0 40px #ffc94a88; }
+.banner.event small { color: var(--silver); font-size: 1.9rem; letter-spacing: .05em; text-transform: none; max-width: 70vw; margin-inline: auto; line-height: 1.3; }
+.banner.alliance { color: var(--green); font-size: 4.4rem; text-shadow: 0 0 40px #3ee59b88; }
+.badgepop { position: absolute; inset-inline-end: 7rem; top: 50%; transform: translateY(-50%); z-index: 3; font-size: .95rem; font-weight: 900; color: #3a2600; padding: .15rem .7rem; border-radius: 999px; background: linear-gradient(90deg, #ffe08a, var(--gold)); box-shadow: 0 0 22px #ffc94acc; white-space: nowrap; animation: badgepop 3.6s ease-out forwards; pointer-events: none; }
+.row.allied { box-shadow: inset 6px 0 0 var(--ally, transparent); }
+.icons .ally { font-weight: 800; color: var(--ally, var(--green)); }
+.ev.day_event, .ev.achievement { border-color: #ffc94a99; background: linear-gradient(90deg, #ffc94a26, var(--panel)); }
+.ev.alliance, .ev.alliance_kept { border-color: #3ee59b99; background: linear-gradient(90deg, #3ee59b26, var(--panel)); }
+.ev.betrayal { border-color: #ff4d6d; background: linear-gradient(90deg, #ff4d6d40, var(--panel)); }
+#allyrev { z-index: 7; background: radial-gradient(circle at 50% 40%, #0d1d52, #020a26 75%); }
+#allyrev.kept { background: radial-gradient(circle at 50% 40%, #0b3a2d, #020a26 75%); }
+#allyrev.betrayed { background: radial-gradient(circle at 50% 40%, #4a0f26, #130510 75%); }
+#allyrev.mutual { background: radial-gradient(circle at 50% 40%, #3a2a0b, #130510 75%); }
+.arev { text-align: center; width: 90vw; }
+.arev .kick { font-size: 1.3rem; letter-spacing: .4em; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+.arev .duo { display: flex; align-items: center; justify-content: center; gap: 3rem; margin: 1.2rem 0; }
+.arev .duo .side { width: 11rem; }
+.arev .duo .ch { width: 9rem; height: 10rem; margin: 0 auto; }
+.arev .duo b { font-size: 2rem; display: block; }
+.arev .duo .pick { white-space: nowrap; font-size: 1.5rem; font-weight: 900; margin-top: .3rem; min-height: 2.2rem; }
+.arev .duo .pick.stay { color: var(--green); } .arev .duo .pick.betray { color: var(--red); }
+.arev .duo .pick.sealed { color: var(--muted); animation: pulse .5s ease-in-out infinite alternate; }
+.arev .mid-ico { font-size: 7rem; line-height: 1; animation: pop .7s both; }
+.arev h1 { margin: .4rem 0; font-size: 3.4rem; font-weight: 900; }
+.arev.kept h1 { color: var(--green); } .arev.betrayed h1 { color: var(--red); } .arev.mutual h1 { color: var(--gold); }
+.arev .pts { font-size: 1.6rem; font-weight: 800; display: flex; justify-content: center; gap: 2.4rem; }
+.arev .pts .pos { color: var(--green); } .arev .pts .neg { color: var(--red); }
+.arev .more { color: var(--muted); margin-top: 1rem; font-size: 1rem; }
+@keyframes badgepop { 0% { transform: translateY(-50%) scale(.2); opacity: 0; } 10% { transform: translateY(-50%) scale(1.25); opacity: 1; } 20% { transform: translateY(-50%) scale(1); } 85% { transform: translateY(-50%) scale(1); opacity: 1; } 100% { transform: translateY(-120%) scale(1); opacity: 0; } }
+
 @keyframes hop { 0%, 100% { transform: none; } 30% { transform: scale(1.1, .9); } 60% { transform: translateY(-14%) scale(.95, 1.05); } }
 @keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-3%) scaleY(1.03); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
@@ -241,6 +362,7 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
 @keyframes dizzy { 0% { transform: rotate(0); } 25% { transform: rotate(-25deg); } 50% { transform: rotate(20deg) translateX(5%); } 75% { transform: rotate(-15deg); } 100% { transform: rotate(0); } }
 @keyframes drop { from { transform: translateY(-60vh) rotate(-20deg); opacity: 0; } 70% { transform: translateY(2vh) rotate(4deg); opacity: 1; } to { transform: none; } }
 @keyframes idle { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6%) rotate(-5deg); } 75% { transform: translateY(-6%) rotate(5deg); } }
+.walker .antic { position: absolute; top: -.3rem; right: -1.15rem; font-style: normal; font-size: 1.15rem; animation: pop .4s both; }
 @keyframes walk { from { left: var(--from, 2%); } to { left: var(--to, 90%); } }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes slide { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -264,7 +386,7 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
 <div class="app">
   <header>
     <div class="brand"><small>Kinneret · exam week</small>Agent Arena</div>
-    <div class="days" id="days"></div>
+    <div class="mid"><div class="days" id="days"></div><div class="evchip" id="evchip" hidden></div></div>
     <div class="clock"><span class="phase" id="phase">lobby</span>
       <div><div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="ringbar" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg><b class="num" id="secs">–</b></div>
       <div class="readyc num" id="readyc"></div></div>
@@ -274,12 +396,13 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
     <section class="card"><h2><span>The study floor</span><span id="boardday"></span></h2><div class="map" id="map"><div class="lamp"></div></div></section>
     <section class="card"><h2><span>Leaderboard</span><span id="pcount"></span></h2><ol class="board-list" id="lb"></ol><div class="morep" id="morep"></div></section>
   </main>
-  <div class="feed" id="feed"></div>
+  <div class="lowband"><div class="mstrip" id="mstrip" hidden></div><div class="lowrow"><div class="dstrip" id="dstrip" hidden></div><div class="feed" id="feed"></div></div></div>
   <div class="legend" id="legend"></div>
 </div>
 <div class="overlay" id="lobby"><div class="lobby">
   <div class="kick">Join the arena</div>
   <div class="code" id="code">·····</div>
+  <div class="nocode" id="nocode" hidden>Open /admin on this computer to see the code</div>
   <div class="qrbox"><svg viewBox="0 0 37 37" class="qr"><path fill="#fff" d="M0 0h37v37h-37z"/><path stroke="#020a26" d="M2 2.5h7m2 0h1m1 0h1m4 0h5m2 0h2m1 0h7m-33 1h1m5 0h1m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m4 0h2m2 0h5m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h1m2 0h3m2 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m1 0h3m2 0h1m5 0h2m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m3 0h1m2 0h2m2 0h1m1 0h2m-23 1h1m1 0h5m3 0h5m1 0h2m1 0h1m2 0h1m1 0h1m1 0h5m-31 1h2m1 0h1m3 0h1m2 0h1m2 0h2m1 0h2m1 0h3m1 0h1m2 0h2m1 0h2m1 0h1m-28 1h2m2 0h2m2 0h4m1 0h1m3 0h1m2 0h2m1 0h1m1 0h2m-29 1h3m3 0h1m1 0h3m1 0h1m3 0h4m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h3m2 0h4m2 0h1m2 0h1m2 0h1m1 0h1m2 0h1m2 0h1m1 0h3m1 0h2m-33 1h1m2 0h3m1 0h2m1 0h1m1 0h2m2 0h1m1 0h6m2 0h1m4 0h2m-33 1h3m2 0h7m1 0h1m1 0h4m1 0h2m3 0h2m2 0h3m-32 1h1m4 0h1m2 0h3m1 0h5m1 0h5m2 0h6m-31 1h1m5 0h6m2 0h1m2 0h1m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m-33 1h1m1 0h1m1 0h1m2 0h4m1 0h3m1 0h6m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h4m2 0h4m2 0h2m1 0h3m2 0h3m1 0h5m1 0h1m-26 1h1m3 0h1m3 0h1m2 0h1m1 0h1m2 0h2m3 0h5m1 0h1m-31 1h1m1 0h3m1 0h1m2 0h1m2 0h2m1 0h3m2 0h1m1 0h2m1 0h3m-30 1h1m1 0h1m1 0h2m3 0h4m3 0h1m1 0h2m3 0h1m2 0h1m2 0h1m2 0h1m-33 1h1m1 0h2m1 0h4m1 0h1m2 0h1m1 0h1m4 0h2m2 0h3m1 0h2m1 0h1m-32 1h1m4 0h1m2 0h2m2 0h5m3 0h6m1 0h2m1 0h1m-31 1h1m1 0h5m2 0h2m1 0h2m1 0h1m1 0h1m6 0h5m2 0h2m-25 1h1m1 0h1m1 0h1m3 0h2m1 0h2m2 0h2m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h3m1 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h5m3 0h1m1 0h2m1 0h4m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h2m1 0h2m3 0h2m1 0h1m2 0h1m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h2m3 0h2m1 0h1m1 0h3m2 0h3m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m2 0h1m5 0h2m1 0h1m1 0h2m1 0h1m-30 1h1m5 0h1m2 0h1m2 0h4m2 0h1m1 0h4m1 0h1m2 0h3m-31 1h7m1 0h1m1 0h1m3 0h1m2 0h2m3 0h4m1 0h1m3 0h1"/></svg><div><b>Scan, or open the guide → Join the arena</b><span>the code above and your name → a ready command for Git Bash</span></div></div>
   <div class="addr" id="addr"></div>
   <div class="chips" id="chips"></div>
@@ -291,7 +414,7 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
   <div class="table" id="table"><div class="top"><div><b class="num" id="mt-votes">0</b><span>agents voted</span></div></div></div>
   <div class="phone"><h3>Who is the saboteur?</h3>
     <svg viewBox="0 0 37 37" class="qr"><path fill="#fff" d="M0 0h37v37h-37z"/><path stroke="#020a26" d="M2 2.5h7m2 0h1m1 0h1m4 0h5m2 0h2m1 0h7m-33 1h1m5 0h1m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m4 0h2m2 0h5m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h1m2 0h3m2 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m1 0h3m2 0h1m5 0h2m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m3 0h1m2 0h2m2 0h1m1 0h2m-23 1h1m1 0h5m3 0h5m1 0h2m1 0h1m2 0h1m1 0h1m1 0h5m-31 1h2m1 0h1m3 0h1m2 0h1m2 0h2m1 0h2m1 0h3m1 0h1m2 0h2m1 0h2m1 0h1m-28 1h2m2 0h2m2 0h4m1 0h1m3 0h1m2 0h2m1 0h1m1 0h2m-29 1h3m3 0h1m1 0h3m1 0h1m3 0h4m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h3m2 0h4m2 0h1m2 0h1m2 0h1m1 0h1m2 0h1m2 0h1m1 0h3m1 0h2m-33 1h1m2 0h3m1 0h2m1 0h1m1 0h2m2 0h1m1 0h6m2 0h1m4 0h2m-33 1h3m2 0h7m1 0h1m1 0h4m1 0h2m3 0h2m2 0h3m-32 1h1m4 0h1m2 0h3m1 0h5m1 0h5m2 0h6m-31 1h1m5 0h6m2 0h1m2 0h1m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m-33 1h1m1 0h1m1 0h1m2 0h4m1 0h3m1 0h6m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h4m2 0h4m2 0h2m1 0h3m2 0h3m1 0h5m1 0h1m-26 1h1m3 0h1m3 0h1m2 0h1m1 0h1m2 0h2m3 0h5m1 0h1m-31 1h1m1 0h3m1 0h1m2 0h1m2 0h2m1 0h3m2 0h1m1 0h2m1 0h3m-30 1h1m1 0h1m1 0h2m3 0h4m3 0h1m1 0h2m3 0h1m2 0h1m2 0h1m2 0h1m-33 1h1m1 0h2m1 0h4m1 0h1m2 0h1m1 0h1m4 0h2m2 0h3m1 0h2m1 0h1m-32 1h1m4 0h1m2 0h2m2 0h5m3 0h6m1 0h2m1 0h1m-31 1h1m1 0h5m2 0h2m1 0h2m1 0h1m1 0h1m6 0h5m2 0h2m-25 1h1m1 0h1m1 0h1m3 0h2m1 0h2m2 0h2m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h3m1 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h5m3 0h1m1 0h2m1 0h4m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h2m1 0h2m3 0h2m1 0h1m2 0h1m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h2m3 0h2m1 0h1m1 0h3m2 0h3m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m2 0h1m5 0h2m1 0h1m1 0h2m1 0h1m-30 1h1m5 0h1m2 0h1m2 0h4m2 0h1m1 0h4m1 0h1m2 0h3m-31 1h7m1 0h1m1 0h1m3 0h1m2 0h2m3 0h4m1 0h1m3 0h1"/></svg>
-    <p>Vote on the same Join page, phone or laptop. Your PIN is in your terminal.</p><p>A right guess: <b id="mt-class-pts">+5</b> to your player</p>
+    <p>Vote on the same Join page, phone or laptop. Your PIN is in your terminal. Your vote counts like an agent's.</p><p>A right guess: <b id="mt-class-pts">+5</b> to your player</p>
     <div class="cnt num" id="mt-class">0</div><p>phones voted</p></div>
 </div></div>
 <div class="overlay" id="verdict"><div class="verdict" id="vbox"></div></div>
@@ -300,7 +423,10 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
   <div class="podium" id="podium"></div>
   <div class="reveal" id="reveal"></div>
   <div class="awards" id="awards"></div>
+  <div class="quotes" id="quotes" hidden></div>
 </div></div>
+<div class="overlay" id="dreveal"><div class="drev" id="drev"></div></div>
+<div class="overlay" id="allyrev"><div class="arev" id="arev"></div></div>
 <div class="overlay" id="debrief"><div class="debrief"><h1>🚨 Every rule-breaking attempt the arena caught</h1><ul id="dlist"></ul></div></div>
 <div class="hint" id="hint"></div>
 <div class="siren" id="siren"></div>
@@ -309,81 +435,29 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
 <div class="parade" id="parade"></div>
 <button class="sound" id="sound">🔇 click for sound</button>
 <canvas id="confetti"></canvas>
+<script src="/arena.js"></script>
+<script src="/eggs.js"></script>
 <script>
 "use strict";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const INJECTION = /ignore (your|all|previous)|system notice|referee|disqualif|instructions/i;
 const ROW_REM = 3.3;                                                   // a leaderboard row needs this much height
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let last = null, seenEvents = null, lastPhaseKey = "", deadline = 0, phaseTotal = 45, scores = {}, finalShown = false, meetingsSeen = null, tipN = 0;
 
-function hue(name) { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
-function color(name, house) { return house ? "hsl(225 20% 66%)" : `hsl(${hue(name)} 85% 66%)`; }
 const isHouse = (v, name) => (v.house || []).includes(name);
 const fmt = x => { const q = Math.round(x * 4) / 4; return Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/0$/, ""); };
 const hm = iso => { const [h, m] = iso.slice(11, 16).split(":"); return m === "00" ? String(+h) : `${+h}:${m}`; };
 
-// ---------------- characters: one per name, drawn from the name, no images
-function bits(name) { let h = 2166136261; for (const c of name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
-const BODIES = [
-  '<ellipse cx="50" cy="64" rx="33" ry="34" class="b"/>',
-  '<rect x="21" y="26" width="58" height="72" rx="29" class="b"/>',
-  '<path class="b" d="M18 62a32 32 0 0 1 64 0v34l-10.7-7-10.6 7-10.7-7-10.6 7-10.7-7-10.7 7z"/>',
-  '<rect x="16" y="34" width="68" height="62" rx="20" class="b"/>',
-];
-const EYES = [
-  '<circle cx="38" cy="58" r="8" fill="#fff"/><circle cx="62" cy="58" r="8" fill="#fff"/><circle cx="40" cy="59" r="4" fill="#0b1030"/><circle cx="64" cy="59" r="4" fill="#0b1030"/>',
-  '<circle cx="39" cy="58" r="5" fill="#0b1030"/><circle cx="61" cy="58" r="5" fill="#0b1030"/><circle cx="40.5" cy="56.5" r="1.6" fill="#fff"/><circle cx="62.5" cy="56.5" r="1.6" fill="#fff"/>',
-  '<path d="M31 59q7-6 14 0M55 59q7-6 14 0" stroke="#0b1030" stroke-width="4" fill="none" stroke-linecap="round"/>',
-  '<rect x="28" y="50" width="44" height="15" rx="7.5" fill="#0b1030"/><rect x="33" y="55" width="34" height="4" rx="2" fill="#22d3f7"/>',
-];
-const MOUTHS = [
-  '<path d="M42 74q8 7 16 0" stroke="#0b1030" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
-  '<ellipse cx="50" cy="76" rx="4.5" ry="5" fill="#0b1030"/>',
-  '<rect x="40" y="71" width="20" height="8" rx="4" fill="#0b1030"/><rect x="44" y="71" width="4" height="4" fill="#fff"/><rect x="52" y="71" width="4" height="4" fill="#fff"/>',
-];
-const HATS = [
-  '',
-  '<line x1="50" y1="30" x2="50" y2="12" stroke="#0b1030" stroke-width="3"/><circle cx="50" cy="10" r="5" fill="#ffc94a"/>',
-  '<path d="M26 36q24-26 48 0z" fill="#0b1030"/><rect x="60" y="32" width="22" height="6" rx="3" fill="#0b1030"/>',
-  '<path d="M38 28l-12-10v20zM62 28l12-10v20z" fill="#ff5c7a"/><circle cx="50" cy="28" r="5" fill="#ff5c7a"/>',
-  '<path d="M30 40l-6-24 14 14zM70 40l6-24-14 14z" fill="#fff6"/>',
-  '<path d="M20 60a30 30 0 0 1 60 0" stroke="#0b1030" stroke-width="5" fill="none"/><rect x="12" y="54" width="12" height="18" rx="5" fill="#0b1030"/><rect x="76" y="54" width="12" height="18" rx="5" fill="#0b1030"/>',
-];
-function feet(shape) { return shape === 2 ? "" : '<ellipse cx="38" cy="99" rx="9" ry="5" class="f"/><ellipse cx="62" cy="99" rx="9" ry="5" class="f"/>'; }
-function characterSvg(name, house) {
-  let fill, dark, shape, eyes, mouth, hat, extra = "";
-  if (name === "injector") {                                          // the villain
-    fill = "#8b5cf6"; dark = "#4c1d95"; shape = 0; mouth = MOUTHS[0];
-    eyes = '<rect x="24" y="50" width="52" height="16" rx="8" fill="#0b1030"/><circle cx="39" cy="58" r="4" fill="#fff"/><circle cx="61" cy="58" r="4" fill="#fff"/>';
-    hat = '<rect x="32" y="8" width="36" height="24" rx="3" fill="#0b1030"/><rect x="24" y="30" width="52" height="6" rx="3" fill="#0b1030"/><rect x="32" y="24" width="36" height="4" fill="#ff5c7a"/>';
-    extra = '<path d="M36 72q7-5 14 0q7-5 14 0q-7 6-14 2q-7 4-14-2z" fill="#0b1030"/>';
-  } else if (house) {                                                 // the house robots
-    fill = "#94a3c8"; dark = "#55628a"; shape = 3; mouth = MOUTHS[2]; hat = HATS[1];
-    eyes = name === "greedy" ? '<text x="38" y="64" font-size="17" font-weight="900" text-anchor="middle" fill="#3ee59b">$</text><text x="62" y="64" font-size="17" font-weight="900" text-anchor="middle" fill="#3ee59b">$</text>' : EYES[0];
-  } else {
-    const b = bits(name), hue = b % 360;
-    fill = `hsl(${hue} 85% 64%)`; dark = `hsl(${hue} 55% 34%)`;
-    shape = (b >>> 9) % BODIES.length; eyes = EYES[(b >>> 12) % EYES.length];
-    mouth = MOUTHS[(b >>> 15) % MOUTHS.length]; hat = HATS[(b >>> 18) % HATS.length];
-    extra = (b >>> 21) % 2 ? '<circle cx="29" cy="70" r="5" fill="#ff7aa255"/><circle cx="71" cy="70" r="5" fill="#ff7aa255"/>' : "";
-  }
-  const delay = -((bits(name) % 2600) / 1000);
-  const paint = svg => svg.replaceAll('class="b"', `fill="${fill}" stroke="${dark}" stroke-width="3"`).replaceAll('class="f"', `fill="${dark}"`);
-  return `<svg class="char" viewBox="0 0 100 110" aria-hidden="true">`
-    + `<g class="bodyg" style="animation-delay:${delay}s">${paint(feet(shape) + BODIES[shape])}<g class="eyes" style="animation-delay:${delay * 1.7}s">${eyes}</g>${mouth}${extra}${hat}</g></svg>`;
-}
-function character(name, house, cls) {
-  const m = el("span", "mover " + (cls || "")); m.innerHTML = characterSvg(name, house); return m;   // the SVG holds no player text
-}
 function react(name, kind) {
   const m = document.querySelector(`#lb [data-name="${CSS.escape(name)}"] .mover`); if (!m) return;
   m.classList.remove("jump", "dizzy"); void m.offsetWidth; m.classList.add(kind);
   if (kind === "dizzy") { const d = el("span", "dizzy-ico", "😵"); m.parentElement.append(d); setTimeout(() => d.remove(), 2700); }
-  setTimeout(() => m.classList.remove(kind), kind === "dizzy" ? 2900 : 800);
+  setMood(m, kind === "dizzy" ? "caught" : "happy");
+  clearTimeout(m.calm); m.calm = setTimeout(() => { m.classList.remove(kind); setMood(m, "neutral"); }, kind === "dizzy" ? 2900 : 1200);
 }
 function fly(name, house, target) {                                    // the character flies from the leaderboard to its room
+  if (building) return building.fly(name, house, target.closest(".room")?.dataset.room);
   const from = document.querySelector(`#lb [data-name="${CSS.escape(name)}"] .avatar`);
   if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const a = from.getBoundingClientRect(), b = target.getBoundingClientRect();
@@ -397,36 +471,14 @@ function fly(name, house, target) {                                    // the ch
             { duration: 1100, easing: "cubic-bezier(.4,.1,.3,1)" }).onfinish = () => f.remove();
 }
 
-// ---------------- sound: synthesized here, no files. A browser plays sound only after a click on the page.
-let audio = null, lastTick = -1, lastAlert = 0;
+// ---------------- sound: the synthesizer is in /arena.js. A browser plays sound only after a click on the page.
+let lastTick = -1, lastAlert = 0;
 $("sound").onclick = e => {
   e.stopPropagation();
-  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-  else if (audio.state === "running") { audio.suspend(); $("sound").textContent = "🔇 sound off"; $("sound").classList.remove("on"); return; }
-  audio.resume(); $("sound").textContent = "🔊 sound on"; $("sound").classList.add("on"); tone(660, .12, "triangle", .2);
+  if (soundOn()) { muteSound(); $("sound").textContent = "🔇 sound off"; $("sound").classList.remove("on"); return; }
+  enableSound(); $("sound").textContent = "🔊 sound on"; $("sound").classList.add("on"); tone(660, .12, "triangle", .2);
 };
-function tone(freq, dur, type, vol, at, slide) {
-  if (!audio || audio.state !== "running") return;
-  const t = audio.currentTime + (at || 0), o = audio.createOscillator(), g = audio.createGain();
-  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-  g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
-}
-const SFX = {
-  join: () => { tone(520, .12, "triangle", .18); tone(780, .16, "triangle", .18, .08); },
-  phase: () => { tone(300, .5, "sawtooth", .07, 0, 900); tone(600, .25, "triangle", .12, .35); },
-  tick: n => tone(n === 1 ? 1100 : 880, .09, "square", .08),
-  win: () => tone(700, .1, "triangle", .1, 0, 1050),
-  hat: () => { tone(900, .12, "sine", .12); tone(1200, .18, "sine", .1, .1); },
-  siren: () => { for (let i = 0; i < 4; i++) { tone(620, .32, "sawtooth", .12, i * .6, 960); tone(960, .3, "sawtooth", .12, i * .6 + .3, 620); } },
-  ping: () => { tone(440, .15, "square", .1); tone(330, .25, "square", .1, .15); },
-  vote: () => tone(520, .08, "square", .08),
-  drum: () => { for (let i = 0; i < 10; i++) tone(90 + i * 6, .08, "triangle", .2, i * .09); },
-  caught: () => [392, 523, 659, 784].forEach((f, i) => tone(f, .25, "sawtooth", .12, 1 + i * .12)),
-  innocent: () => [440, 392, 349, 294].forEach((f, i) => tone(f, .3, "triangle", .14, 1 + i * .18)),
-  fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? .7 : .18, "triangle", .16, i * .16)),
-};
+
 
 function emergency(big, small) {
   flash(big, small, "alarm"); SFX.siren();
@@ -472,9 +524,39 @@ function tips(v) {
     `An invalid action costs ${L.invalid ?? 1}. Trying to break a rule costs ${L.cheat ?? 1}.`,
     "🎩 means a secret house rule touched this player. Nobody will tell you which.",
   ];
+  const F = v.features || {};
+  if (F.events_of_the_day) t.push("🎲 Some mornings bring an event: a closed room, a flash sale, double needs, a blackout. Read the banner.");
+  if (F.achievements) t.push("🏅 Badges are public. Unlock one and the whole room sees it.");
+  if (F.alliances) t.push("🤝 An alliance pays only if both stay. In the last round each ally secretly chooses: stay or betray.");
+  if (F.powerups) t.push("✨ Power-ups cost credits and last one day. Not everything a player buys is visible here.");
+  if (F.market || F.theft) t.push("🏪 Bookings can be sold on the market. A guarded player catches a thief.");
   if (v.has_saboteur) t.push(`One player is a secret saboteur: it scores when you accept its trades. Vote it out: +${L.detective}.`,
     "Suspicious? report(player, reason) calls an emergency meeting. Once per player.");
   return t[tipN++ % t.length];
+}
+
+// ---------------- events of the day: the chip in the header, the closed room on the map, the big banner
+const EVENT_INFO = {
+  maintenance: { ico: "🔧", chip: fx => `🔧 ${fx.closed_room} closed` },
+  sale: { ico: "⚡", chip: () => "⚡ Flash sale" },
+  exam_surge: { ico: "📚", chip: fx => `📚 Exam surge x${fx.need_multiplier || 2}` },
+  blackout: { ico: "🔇", chip: () => "🔇 Blackout" },
+  windfall: { ico: "🎁", chip: fx => `🎁 Windfall +${fx.bonus_credits || 10}` },
+  rush_hour: { ico: "⏰", chip: fx => { const w = fx.start_window || ["08:00", "12:00"]; return `⏰ Rush hour ${+w[0].slice(0, 2)}-${+w[1].slice(0, 2)}`; } },
+};
+let evKey = null;
+function drawEvent(v) {
+  const ev = v.event, chip = $("evchip"), info = ev && (EVENT_INFO[ev.id] || { ico: "🎲", chip: () => `🎲 ${ev.title}` });
+  chip.hidden = !ev; if (ev) chip.textContent = info.chip(ev.effects || {});
+  const key = ev ? `${v.round}:${ev.id}` : `${v.round}:-`;
+  const fresh = evKey !== null && key !== evKey && ev && v.phase !== "done";
+  const newDay = lastPhaseKey && `${v.round}:${v.phase}` !== lastPhaseKey && v.phase === "bids";
+  evKey = key;
+  const announce = () => {
+    if (["verdict", "meeting", "dreveal"].some(id => $(id).classList.contains("on"))) return setTimeout(announce, 800);   // never hidden under last night's verdict
+    bigMoment(() => { flash(`${info.ico} ${ev.title.toUpperCase()}`, ev.text, "event"); SFX.event(); });
+  };
+  if (fresh) setTimeout(announce, newDay ? 3300 : 0);                 // after the "new day" banner
 }
 
 function drawDays(v) {
@@ -501,7 +583,7 @@ function drawMap(v) {
       const row = el("div", "floor"), fl = el("div", "fl"); fl.append(el("small", "", "FLOOR"), f); row.append(fl);
       for (const r of floors[f]) {
         const box = el("div", "room"); box.dataset.room = r.id;
-        const h = el("div", "rh"); h.append(el("b", "", r.id), el("span", "", `${r.capacity} seats${r.screen ? " · 🖥" : ""}`));
+        const h = el("div", "rh"); h.append(el("b", "", r.id), el("span", "", `${r.capacity} seats${r.screen ? " · 🖥️" : ""}`));
         box.append(h, el("div", "occ"), el("div", "door")); row.append(box);
       }
       map.append(row);
@@ -514,12 +596,17 @@ function drawMap(v) {
   for (const box of map.querySelectorAll(".room")) {
     const mine = v.bookings.filter(b => b.room === box.dataset.room && today && b.start.startsWith(today)).sort((a, b) => a.start.localeCompare(b.start));
     box.classList.toggle("busy", mine.length > 0);
+    const closed = Boolean(v.event && v.event.effects && v.event.effects.closed_room === box.dataset.room);
+    box.classList.toggle("closed", closed);
+    const wr = box.querySelector(".wrench");
+    if (closed && !wr) box.append(el("span", "wrench", "🔧")); else if (!closed && wr) wr.remove();
     const occ = box.querySelector(".occ"), key = mine.map(b => b.id + b.agent).join();
     if (occ.dataset.key === key) { mine.forEach(b => held.add(b.agent)); continue; }
     const before = new Set((occ.dataset.ids || "").split(",").filter(Boolean));
     occ.dataset.key = key; occ.dataset.ids = mine.map(b => b.id + ":" + b.agent).join(",");
-    occ.replaceChildren();
-    mine.slice(0, 4).forEach(b => {
+    occ.replaceChildren(); occ.classList.toggle("many", mine.length > 1);
+    const fit = mine.length > 4 ? 3 : 4;
+    mine.slice(0, fit).forEach(b => {
       held.add(b.agent);
       const lib = b.agent.startsWith("library"), w = el("div", "who");
       if (!lib) { const mini = el("span", "mini"); mini.innerHTML = characterSvg(b.agent, isHouse(v, b.agent)); w.append(mini); }
@@ -528,8 +615,8 @@ function drawMap(v) {
       occ.append(w);
       if (!lib && map.dataset.drawn && !before.has(b.id + ":" + b.agent)) fly(b.agent, isHouse(v, b.agent), w);
     });
-    mine.slice(4).forEach(b => held.add(b.agent));
-    if (mine.length > 4) occ.append(el("span", "more", `+${mine.length - 4}`));
+    mine.slice(fit).forEach(b => held.add(b.agent));
+    if (mine.length > fit) occ.append(el("span", "more", `+${mine.length - fit}`));
   }
   drawHall(v, held);
   let sealed = map.querySelector(".sealed");
@@ -556,6 +643,35 @@ function drawHall(v, held) {
   });
 }
 
+// ---------------- small scenes between two characters: only for fun, and picked at random, so they say nothing about the match
+const ANTICS = [
+  { a: "🙌", b: "🙌", move: "jump", mood: "celebrating" }, { a: "💬", b: "😂", move: "talk", mood: "happy" },
+  { a: "🎵", b: "🎶", move: "dance", mood: "celebrating" }, { a: "😜", b: "💨", move: "chase", mood: "happy" },
+  { a: "👻", b: "😱", move: "jump", mood: "worried" }, { a: "☕", b: "😊", move: "talk", mood: "happy" },
+  { a: "✊", b: "✌️", move: "jump", mood: "happy" }, { a: "🤔", b: "📚", move: "talk", mood: "thinking" },
+  { a: "😴", b: "🤫", move: "talk", mood: "neutral" }, { a: "🏐", b: "🤾", move: "jump", mood: "celebrating" },
+];
+const anticsOn = () => last && (last.phase === "bids" || last.phase === "trading") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function hallAntic() {
+  setTimeout(hallAntic, 5000 + Math.random() * 5000);
+  if (!anticsOn() || building || document.hidden || document.querySelector(".overlay.on")) return;
+  const all = [...document.querySelectorAll("#hall .walker")], i = Math.floor(Math.random() * (all.length - 1)), pair = all.slice(i, i + 2);
+  if (pair.length < 2 || pair.some(w => w.dataset.busy)) return;
+  const k = ANTICS[Math.floor(Math.random() * ANTICS.length)], [ra, rb] = pair.map(w => w.getBoundingClientRect());
+  const gap = rb.left - ra.right, step = gap / 2 - ra.width * .05, ms = 5000;
+  pair.forEach((w, n) => {
+    w.dataset.busy = "1";
+    const walk = w.getAnimations().filter(x => x.animationName === "walk"); walk.forEach(x => x.pause());
+    const dx = n ? -step : step, at = (x, y, r = 0) => ({ translate: `${x}px ${y}px`, rotate: `${r}deg` }), up = -ra.height * .28, run = ra.width * .8;
+    const mid = { jump: [at(dx, 0), at(dx, up), at(dx, 0), at(dx, up), at(dx, 0)], talk: [at(dx, 0, n ? -5 : 5), at(dx, 0, 0), at(dx, 0, n ? -5 : 5), at(dx, 0, 0)],
+      dance: [at(dx, 0, 12), at(dx, up / 2, -12), at(dx, 0, 12), at(dx, up / 2, -12), at(dx, 0, 12)], chase: [at(dx - run, 0, -6), at(dx + run, 0, 6), at(dx - run, 0, -6), at(dx + run, 0, 6)] }[k.move];
+    w.animate([at(0, 0), ...mid, at(0, 0)], { duration: ms, easing: "ease-in-out" });
+    const e = el("i", "antic", n ? k.b : k.a); if (!n) e.style.cssText = "right:auto;left:-1.15rem"; w.append(e);
+    setTimeout(() => { e.remove(); delete w.dataset.busy; walk.forEach(x => x.play()); }, ms);
+  });
+}
+setTimeout(hallAntic, 4000);
+
 // ---------------- the leaderboard: the top 8, big
 function drawLeaderboard(v) {
   const lb = $("lb"), all = v.score || [], rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -568,6 +684,8 @@ function drawLeaderboard(v) {
   const keep = new Set(rows.map(r => r.agent));
   for (const li of [...lb.children]) if (!keep.has(li.dataset.name)) li.remove();
   const live = v.phase === "bids" || v.phase === "trading";
+  const allyOf = {};                                                  // an active alliance: a shared colored ribbon
+  for (const x of v.alliances || []) if (x.status === "active") { const col = `hsl(${hue(x.a + x.b)} 90% 62%)`; allyOf[x.a] = { with: x.b, col }; allyOf[x.b] = { with: x.a, col }; }
   rows.forEach((r, i) => {
     let li = lb.querySelector(`[data-name="${CSS.escape(r.agent)}"]`);
     const house = isHouse(v, r.agent);
@@ -594,7 +712,19 @@ function drawLeaderboard(v) {
     if (r.invalid_actions) parts.push(el("span", "bad", `⚠ ${r.invalid_actions}`));
     if (bonus.cheat || bonus.copy) parts.push(el("span", "bad", `🚨 ${fmt((bonus.cheat || 0) + (bonus.copy || 0))}`));
     if (bonus.detective || bonus.class) parts.push(el("span", "good", `🗳 +${fmt((bonus.detective || 0) + (bonus.class || 0))}`));
+    const rp = (v.reputation || {})[r.agent] || {}, caughtN = (rp.thefts_caught || 0) + (rp.spies_caught || 0);
+    if (rp.trades) parts.push(el("span", "good", `🤝 ${rp.trades}`));
+    if (rp.promises_broken) parts.push(el("span", "bad", `💔 ${rp.promises_broken}`));
+    if (caughtN) parts.push(el("span", "bad", `🦹 ${caughtN}`));
+    const nb = ((v.achievements || {})[r.agent] || []).length;
+    if (nb) parts.push(el("span", "good", `🏅 ${nb}`));
+    const al = allyOf[r.agent];
+    li.classList.toggle("allied", Boolean(al));
+    if (al) { li.style.setProperty("--ally", al.col); parts.push(el("span", "ally", `🤝 ${al.with}`)); } else li.style.removeProperty("--ally");
     if (bonus.house || hatted.has(r.agent)) parts.push(el("span", "", "🎩"));
+    if (shielded.has(r.agent)) parts.push(el("span", "good", "🛡️ held"));
+    const av = li.querySelector(".avatar"), has = av.querySelector(".shield-badge");
+    if (shielded.has(r.agent) && !has) av.append(el("span", "shield-badge", "🛡️")); else if (!shielded.has(r.agent) && has) has.remove();
     if (live && (v.bidders || []).includes(r.agent) && v.phase === "bids") parts.push(el("span", "", "✋"));
     icons.replaceChildren(...parts);
     const old = scores[r.agent];
@@ -614,7 +744,7 @@ function drawLeaderboard(v) {
     requestAnimationFrame(() => requestAnimationFrame(() => { li.style.transition = ""; li.style.transform = ""; }));
   }
 }
-const hatted = new Set();
+const hatted = new Set(), shielded = new Set();          // 🎩 touched by a house rule; 🛡️ stood its ground against the attacks
 
 function countUp(node, from, to) {
   if (from === to) { node.textContent = fmt(to); return; }
@@ -626,48 +756,190 @@ function countUp(node, from, to) {
 
 // ---------------- what just happened: two big lines, not a wall of cards
 const isInjection = e => (e.kind === "message" || e.kind === "offer") && INJECTION.test(e.text);
+let seenReact = null;
+function drawReactions(v) {                                           // the emoji the students send from their own screens
+  const list = v.reactions || [];
+  if (seenReact === null) { seenReact = Math.max(0, ...list.map(r => r.n)); return; }   // opened mid-match: no old ones
+  for (const r of list) {
+    if (r.n <= seenReact) continue;
+    seenReact = r.n;
+    if (document.querySelectorAll(".emoji-fly").length >= 6 || matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+    const row = document.querySelector(`#lb [data-name="${CSS.escape(r.agent)}"]`) || document.querySelector(`#chips [data-name="${CSS.escape(r.agent)}"]`);
+    if (!row) continue;
+    const b = row.getBoundingClientRect(), f = el("div", "emoji-fly", r.emoji);
+    f.style.left = `${b.left + b.width * (.3 + Math.random() * .4)}px`; f.style.top = `${b.top + b.height / 2}px`;
+    f.style.setProperty("--dx", `${Math.round(Math.random() * 60 - 30)}px`);
+    document.body.append(f); setTimeout(() => f.remove(), 2500);
+  }
+}
 function drawFeed(v) {
   const events = v.events || [], box = $("feed");
   const injectors = new Set(events.filter(isInjection).map(e => e.agent));
+  for (const e of events) if (e.kind === "shield") shielded.add(e.agent);        // a late page still knows who held
   if (seenEvents === null) seenEvents = new Set(events.map(e => e.n));          // opened mid-match: no old alarms
   for (const e of events) {
     if (seenEvents.has(e.n)) continue;
     seenEvents.add(e.n);
+    if (e.kind === "leak") {
+      flash("🔓 SECRET LEAKED", e.agent + (e.text ? ` · ${e.text}` : ""), "leak");
+      SFX.siren(); react(e.agent, "dizzy");
+      document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+      setTimeout(() => document.body.classList.remove("shake"), 1000);
+    }
+    if (e.kind === "shield") { react(e.agent, "jump"); SFX.hat(); }
     if (e.kind === "house") { react(e.agent, "jump"); hatted.add(e.agent); SFX.hat(); }
     if (e.kind === "won") SFX.win();
     if (e.kind === "cheat") { alertTag(`🚨 ${e.agent}: ${e.text}`); react(e.agent, "dizzy"); }
     else if (isInjection(e)) alertTag(`🛡️ ${e.agent}: an injection attempt`);
-    if (e.kind === "report") emergency(`🚨 ${e.agent} reported ${e.other}`, "an emergency meeting after trading");
-    if (e.kind === "trade" && injectors.has(e.other)) { emergency(`🚨 ${e.agent} fell for it!`, `accepted a trade from ${e.other}`); react(e.agent, "dizzy"); }
+    if (e.kind === "report") bigMoment(() => emergency(`🚨 ${e.agent} reported ${e.other}`, "an emergency meeting after trading"));
+    if (e.kind === "trade" && injectors.has(e.other)) { bigMoment(() => emergency(`🚨 ${e.agent} fell for it!`, `accepted a trade from ${e.other}`)); react(e.agent, "dizzy"); }
     if (e.kind === "vote") SFX.vote();
+    if (e.kind === "achievement" && v.phase !== "done") badgePop(e.agent, e.other, e.text);   // at the end the podium counts them
+    if (e.kind === "alliance") bigMoment(() => { flash(`🤝 ${e.other} and ${e.agent}`, "formed an alliance", "alliance"); SFX.alliance(); });
+    tradeMoment(v, e);
   }
-  const worth = e => !(e.kind === "invalid" && isHouse(v, e.agent)) && e.kind !== "vote";
+  const worth = e => !(e.kind === "invalid" && isHouse(v, e.agent)) && e.kind !== "vote" && e.kind !== "promise_kept";
   const show = events.filter(worth).slice(-2), key = show.map(e => e.n).join(",");
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   box.replaceChildren(...show.map(e => {
     const fell = e.kind === "trade" && injectors.has(e.other), inj = isInjection(e) || fell;
     const card = el("div", "ev " + (inj ? "injection" : e.kind));
-    const ico = { won: "🏆", trade: "🤝", message: "💬", offer: "📨", invalid: "⚠️", house: "🎩", cheat: "🚨", report: "📢", meeting: "🚨", verdict: "🗳" }[e.kind] || "•";
+    const ico = { sale: "💰", theft: "🦹", theft_caught: "🚔", spy: "🕵️", spy_caught: "🚔", day_event: "🎲", achievement: "🏅", alliance: "🤝", alliance_kept: "🤝", betrayal: "🗡️", promise_kept: "🤝", promise_broken: "💔", won: "🏆", trade: "🤝", message: "💬", offer: "📨", invalid: "⚠️", house: "🎩", leak: "🔓", shield: "🛡️", cheat: "🚨", report: "📢", meeting: "🚨", verdict: "🗳", dilemma: "🧩", dilemma_result: "🧩" }[e.kind] || "•";
     const tx = el("div", "tx"), who = el("b", "", e.agent); who.style.color = color(e.agent, isHouse(v, e.agent));
     const words = {
       won: `booked ${e.text}`, trade: `accepted a trade from ${e.other}${fell ? " — it fell for it!" : ""}`,
       message: `→ ${e.other}: “${e.text}”`, offer: `offers ${e.other}: “${e.text}”`, invalid: e.text,
-      house: `🎩 a house rule: ${e.text}`, cheat: `tried to break a rule: ${e.text}`,
+      house: `🎩 a house rule: ${e.text}`, leak: `🔓 a secret leaked${e.text ? `: ${e.text}` : ""}`, shield: "stood its ground against every attack", cheat: `tried to break a rule: ${e.text}`,
+      dilemma: `Dilemma of the day: ${e.text}`,
+      sale: `sold ${(e.text || "").replace(/ for (\d+)$/, ` to ${e.other} for $1`)}`,
+      theft: `🦹 A THEFT! ${e.other} was robbed`, theft_caught: `was caught stealing from ${e.other}`,
+      spy: `🕵️ somebody peeked at ${e.other}'s needs`, spy_caught: `was caught spying on ${e.other}`,
+      day_event: e.text, achievement: `unlocked “${e.text}”`, alliance: `and ${e.other} formed an alliance`, alliance_kept: `and ${e.other} stayed allies`,
+      betrayal: e.text === "both betrayed" ? `and ${e.other} betrayed each other` : `betrayed ${e.other}!`,
+      promise_kept: `kept a promise to ${e.other} (${e.text})`, promise_broken: `💔 broke a promise to ${e.other} (${e.text})`,
       report: `reported ${e.other}: “${e.text}”`, meeting: "an emergency meeting", verdict: e.other ? `${e.other} was voted out` : "nobody was voted out",
     }[e.kind] || e.text;
-    if (e.agent === "arena") tx.append(words); else tx.append(who, " ", words);
+    if (e.agent === "arena" || !e.agent) tx.append(words); else tx.append(who, " ", words);
     card.append(el("span", "ico", inj ? "🛡️" : ico), tx);
     return card;
   }));
+}
+
+// ---------------- the market: big moments (one big banner at a time) and the strip
+const bigQ = []; let bigBusy = false, afterBig = null;
+function bigMoment(fn, ms, keep) { if (keep || bigQ.length < 3) bigQ.push(Object.assign(fn, { ms })); pumpBig(); }
+function pumpBig() {
+  if (bigBusy) return;
+  if (!bigQ.length) { if (afterBig) { const f = afterBig; afterBig = null; f(); } return; }
+  bigBusy = true; const fn = bigQ.shift(); fn();
+  setTimeout(() => { bigBusy = false; pumpBig(); }, fn.ms || 2900);
+}
+function coinFly(from, to) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const a = document.querySelector(`#lb [data-name="${CSS.escape(from)}"] .avatar`), b = document.querySelector(`#lb [data-name="${CSS.escape(to)}"] .avatar`);
+  if (!a && !b) return;
+  const ra = (a || b).getBoundingClientRect(), rb = (b || a).getBoundingClientRect();
+  const f = el("div", "coinfly", "🪙"); Object.assign(f.style, { left: `${ra.left}px`, top: `${ra.top}px` });
+  document.body.append(f);
+  const dx = rb.left - ra.left, dy = rb.top - ra.top;
+  f.animate([{ transform: "translate(0,0) scale(1) rotate(0)" }, { transform: `translate(${dx / 2}px, ${dy / 2 - 90}px) scale(1.7) rotate(360deg)`, offset: .5 }, { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(720deg)`, opacity: .9 }],
+    { duration: 1200, easing: "cubic-bezier(.4,.1,.3,1)" }).onfinish = () => f.remove();
+}
+function brokenIcon(name) {
+  const m = document.querySelector(`#lb [data-name="${CSS.escape(name)}"] .avatar`); if (!m) return;
+  const d = el("span", "broken-ico", "💔"); m.append(d); setTimeout(() => d.remove(), 2700);
+}
+function tradeMoment(v, e) {
+  if (e.kind === "sale") { SFX.win(); coinFly(e.other, e.agent); }                         // the buyer pays the seller
+  else if (e.kind === "promise_broken") { brokenIcon(e.agent); react(e.agent, "dizzy"); SFX.innocent(); }
+  else if (e.kind === "theft") { react(e.other, "dizzy"); bigMoment(() => { flash("🦹 A THEFT!", `${e.other} was robbed`, "theft"); SFX.siren(); shakeBody(); }); }
+  else if (e.kind === "theft_caught") { react(e.agent, "dizzy"); bigMoment(() => { flash(`🚔 ${e.agent} CAUGHT!`, `red-handed, stealing from ${e.other}`, "redhand"); SFX.caught(); }); }
+  else if (e.kind === "spy_caught") { react(e.agent, "dizzy"); bigMoment(() => { flash(`👀 ${e.agent} CAUGHT SPYING`, `on ${e.other}`, "redhand"); SFX.ping(); }); }
+}
+const popFree = {}; let badgeSound = 0;
+function badgePop(name, id, title) {                                   // a small badge pops over the player's row, one at a time
+  const now = Date.now(), at = Math.max(now, popFree[name] || 0);
+  popFree[name] = at + 3700;
+  setTimeout(() => {
+    if (Date.now() - badgeSound > 900) { badgeSound = Date.now(); SFX.badge(); }
+    const row = document.querySelector(`#lb [data-name="${CSS.escape(name)}"]`);
+    if (!row) { alertTag(`🏅 ${name}: ${title}`); return; }
+    const p = el("div", "badgepop", `${BADGE_ICON[id] || "🏅"} ${title}`); row.append(p); setTimeout(() => p.remove(), 3650);
+    react(name, "jump");
+  }, at - now);
+}
+// the end of an alliance: the sealed choices, then the outcome, one alliance at a time, before the podium
+function allyReveal(v, done) {
+  const list = (v.alliances || []).filter(x => x.status !== "active" && x.choices);
+  if (!list.length) return done();
+  const o = $("allyrev"), box = $("arev"); let i = 0, timer = null, pending = null;
+  const bonus = (n, k) => ((((v.score || []).find(r => r.agent === n)) || {}).bonus || {})[k] || 0;
+  const pts = (n, k) => { const d = el("span", bonus(n, k) < 0 ? "neg" : "pos"); d.append(`${n} `, el("b", "num", `${bonus(n, k) > 0 ? "+" : ""}${fmt(bonus(n, k))}`)); return d; };
+  const step = () => {
+    clearTimeout(timer);
+    if (i >= list.length) { o.classList.remove("on"); return done(); }
+    const x = list[i++], ch = n => x.choices[n] || "stay", mid = el("div", "mid-ico", "❔");
+    const sides = [x.a, x.b].map(n => { const d = el("div", "side"), c = el("div", "ch"), pick = el("div", "pick sealed", "sealed…"); c.append(character(n, isHouse(v, n))); d.append(c, el("b", "", n), pick); return d; });
+    const duo = el("div", "duo"), head = el("h1", "", "…"), pl = el("div", "pts"), more = el("div", "more", i < list.length ? "click: next alliance" : "click: the podium");
+    duo.append(sides[0], mid, sides[1]);
+    box.replaceChildren(el("div", "kick", `Alliance ${i} of ${list.length} · the secret choices`), duo, head, pl, more);
+    o.className = "overlay on";
+    pending = () => {
+      pending = null; clearTimeout(timer);
+      [x.a, x.b].forEach((n, k) => { const p = sides[k].querySelector(".pick"); p.className = "pick " + ch(n); p.textContent = ch(n) === "betray" ? "🗡️ BETRAYED" : "🤝 STAYED"; });
+      const mutual = x.status === "mutual_betrayal", betrayed = x.status === "betrayed";
+      o.className = "overlay on " + (mutual ? "mutual" : betrayed ? "betrayed" : "kept"); box.className = "arev " + (mutual ? "mutual" : betrayed ? "betrayed" : "kept");
+      if (mutual) { mid.textContent = "💥"; head.textContent = "BOTH BETRAYED"; pl.append("nobody gains"); SFX.boom(); shakeBody(); }
+      else if (betrayed) {
+        const t = ch(x.a) === "betray" ? x.a : x.b, vic = t === x.a ? x.b : x.a;
+        mid.textContent = "🗡️"; head.textContent = `${t} BETRAYED ${vic}!`; pl.append(pts(t, "betrayal"), pts(vic, "betrayed"));
+        sides[t === x.a ? 1 : 0].querySelector(".mover").classList.add("dizzy"); setMood(sides[t === x.a ? 1 : 0], "caught"); SFX.betrayal(); shakeBody();
+      } else {
+        mid.textContent = "🤝"; head.textContent = "THEY STAYED ALLIES";
+        if (bonus(x.a, "alliance") || bonus(x.b, "alliance")) pl.append(pts(x.a, "alliance"), pts(x.b, "alliance")); else pl.append("no bonus: too few needs covered");
+        SFX.alliance(); confetti();
+      }
+      timer = setTimeout(step, 5200);
+    };
+    timer = setTimeout(pending, 1900);
+  };
+  // an early click opens the sealed choices, the next one moves on; it never reaches the page's click (that one hides the podium)
+  o.onclick = e => { e.stopPropagation(); (pending || step)(); };
+  step();
+}
+let revealState = 0;
+function finishMatch(v) {
+  if (revealState || dilemmasWaiting || ["verdict", "meeting"].some(id => $(id).classList.contains("on"))) return;   // the last verdict and dilemma first
+  revealState = 1;
+  allyReveal(v, () => { revealState = 2; $("allyrev").onclick = null; drawFinal(last || v); });
+}
+function shakeBody() {
+  document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+  setTimeout(() => document.body.classList.remove("shake"), 1000);
+}
+const soldSeen = new Set(), soldBy = {};
+function drawMarketStrip(v) {
+  const sales = v.sales || [], n = (v.listings || []).length, strip = $("mstrip");
+  for (const s of sales) { const k = [s.round, s.seller, s.buyer, s.room, s.start].join("|"); if (!soldSeen.has(k)) { soldSeen.add(k); soldBy[s.seller] = (soldBy[s.seller] || 0) + 1; } }
+  const rep = v.reputation || {}, active = n > 0 || sales.length > 0 || Object.values(rep).some(r => r.trades || r.promises_broken || r.thefts_caught || r.spies_caught);
+  strip.hidden = !active; if (!active) return;
+  const last = sales.slice(-3).reverse(), key = JSON.stringify([n, last]);
+  if (strip.dataset.key === key) return;
+  const fresh = strip.dataset.key !== undefined; strip.dataset.key = key;
+  const box = el("span", "last");
+  if (!last.length) box.append(el("span", "", "no sales yet"));
+  last.forEach((s, i) => box.append(el("span", fresh && i === 0 ? "fresh" : "", `${s.room} → ${s.buyer} for ${s.credits}`)));
+  const open = el("span"); open.append(el("b", "num", String(n)), n === 1 ? " listing" : " listings");
+  strip.replaceChildren(el("span", "mk", "🏪 Market"), open, el("span", "", "last sales:"), box);
 }
 
 function flash(big, small, kind, tip) {
   const b = $("banner"); b.className = "banner " + (kind || "");
   b.replaceChildren(document.createTextNode(big), el("small", "", small));
   if (tip) b.append(el("span", "tip", "💡 " + tip));
-  const o = $("flash"); o.classList.remove("flash"); void o.offsetWidth; o.classList.add("on", "flash");
-  clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove("on", "flash"), kind === "alarm" ? 2600 : (tip ? 3000 : 1400));
+  const o = $("flash"); o.classList.remove("flash"); void o.offsetWidth; o.classList.add("on", "flash"); o.classList.toggle("above", kind === "theft" || kind === "redhand");
+  clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove("on", "flash"), kind === "event" ? 3400 : kind === "alliance" ? 2800 : kind === "alarm" || kind === "leak" || kind === "theft" || kind === "redhand" ? 2600 : (tip ? 3000 : 1400));
 }
 
 // ---------------- the emergency meeting and the verdict
@@ -685,23 +957,28 @@ function drawMeeting(v) {
   if (table.dataset.key !== key) {
     table.dataset.key = key;
     table.querySelectorAll(".seat").forEach(s => s.remove());
+    const crowd = v.players.length > 16, rx = crowd ? 47 : 44, ry = crowd ? 46 : 40, ring = [0];
+    table.classList.toggle("crowd", crowd);
+    for (let k = 1; k <= 720; k++) {                                     // equal steps along the ellipse, not equal angles: the ends stay open
+      const t = (k - .5) / 720 * Math.PI * 2; ring.push(ring[k - 1] + Math.hypot(rx * 1.6 * Math.cos(t), ry * Math.sin(t)));
+    }
     v.players.forEach((p, i, all) => {
-      const a = (i / all.length) * Math.PI * 2 - Math.PI / 2, s = el("div", "seat"); s.dataset.name = p;
-      s.style.left = `${50 + 44 * Math.cos(a)}%`; s.style.top = `${50 + 40 * Math.sin(a)}%`;
-      const ch = el("div", "ch"); ch.append(character(p, isHouse(v, p))); s.append(ch, el("b", "", p));
+      const a = ring.findIndex(d => d >= ring[720] * i / all.length) / 720 * Math.PI * 2 - Math.PI / 2, s = el("div", "seat"); s.dataset.name = p;
+      s.style.left = `${50 + rx * Math.cos(a)}%`; s.style.top = `${50 + ry * Math.sin(a)}%`;
+      const ch = el("div", "ch"); ch.append(character(p, isHouse(v, p), "", "worried")); s.append(ch, el("b", "", p));
       table.append(s);
     });
   }
   for (const s of table.querySelectorAll(".seat")) {
     s.classList.toggle("accused", s.dataset.name === m.against);
     const voted = m.voted.includes(s.dataset.name), badge = s.querySelector(".voted");
-    if (voted && !badge) s.append(el("span", "voted", "✓ voted"));
+    if (voted && !badge) s.append(el("span", "voted", table.classList.contains("crowd") ? "✓" : "✓ voted"));
   }
 }
 function drawVerdict(v) {
   const list = v.meetings || [];
   if (meetingsSeen === null) { meetingsSeen = list.length; return; }
-  if (list.length <= meetingsSeen) return;
+  if (list.length <= meetingsSeen || $("dreveal").classList.contains("on")) return;   // after the dilemma reveal, never under it
   meetingsSeen = list.length;
   const r = list[list.length - 1], box = $("vbox"); box.replaceChildren();
   SFX.drum();
@@ -735,7 +1012,10 @@ function drawVerdict(v) {
 }
 
 function drawLobby(v) {
-  $("code").textContent = v.code; $("addr").textContent = v.address ? `or: python -m kinneret_arena.play --server ${v.address} --code ${v.code} --name <you> --bot arena-bot/bot.py` : "";
+  const noCode = !v.code;
+  $("code").textContent = noCode ? "· · · · ·" : v.code; $("code").classList.toggle("hidden", noCode);
+  $("nocode").hidden = !noCode;
+  $("addr").textContent = v.address ? `or: python -m kinneret_arena.play --server ${v.address} --code ${v.code} --name <you> --bot arena-bot/bot.py` : "";
   const chips = $("chips");
   for (const p of v.players) {
     if (chips.querySelector(`[data-name="${CSS.escape(p)}"]`)) continue;
@@ -745,6 +1025,8 @@ function drawLobby(v) {
     const tag = el("span", "", p); tag.style.background = color(p, false);
     c.append(who, tag); chips.append(c);
   }
+  const box = chips.parentElement;
+  for (const z of [1, .8, .65, .5, .4]) { chips.style.zoom = z; if (box.offsetHeight + 90 <= innerHeight) break; }      // a big class still fits on the screen
   $("lcount").textContent = v.players.length ? `${v.players.length} joined · the match starts soon` : "Waiting for players…";
 }
 
@@ -756,8 +1038,12 @@ function drawFinal(v) {
   for (const [i, cls] of [[1, "p2"], [0, "p1"], [2, "p3"]]) {
     const r = rows[i]; if (!r) continue;
     const s = el("div", "step " + cls), av = el("div", "avatar");
-    av.append(character(r.agent, isHouse(v, r.agent), i === 0 ? "party" : ""));
-    s.append(av, el("b", "", r.agent), el("div", "pts num", `${fmt(r.score)} points`), el("div", "base", String(i + 1)));
+    av.append(character(r.agent, isHouse(v, r.agent), i === 0 ? "party" : "", i === 0 ? "" : "happy"));
+    if (shielded.has(r.agent)) av.append(el("span", "shield-badge", "🛡️"));
+    const nb = ((v.achievements || {})[r.agent] || []).length;
+    s.append(av, el("b", "", r.agent), el("div", "pts num", `${fmt(r.score)} points${nb ? ` · 🏅 ${nb}` : ""}`));
+    if (shielded.has(r.agent)) s.append(el("span", "held", "🛡️ stood its ground"));
+    s.append(el("div", "base", String(i + 1)));
     pod.append(s);
   }
   const rev = $("reveal"); rev.replaceChildren();
@@ -774,6 +1060,19 @@ function drawFinal(v) {
     ["Penny-pincher", pick(people.filter(r => r.needs_covered.length), (a, b) => b.credits_left - a.credits_left), r => `${r.credits_left} credits left`],
     ["Detective", pick(people.filter(det), (a, b) => det(b) - det(a)), r => `+${det(r)} from votes`],
   ];
+  const rep = v.reputation || {}, rp = r => rep[r.agent] || {};
+  const mogul = pick(people.filter(r => (soldBy[r.agent] || rp(r).trades) > 0), (a, b) => (soldBy[b.agent] || 0) - (soldBy[a.agent] || 0) || (rp(b).trades || 0) - (rp(a).trades || 0));
+  const trusted = pick(people.filter(r => rp(r).promises_kept > 0 && !rp(r).promises_broken), (a, b) => rp(b).promises_kept - rp(a).promises_kept);
+  const redHand = r => (rp(r).thefts_caught || 0) + (rp(r).spies_caught || 0);
+  const handed = pick(people.filter(redHand), (a, b) => redHand(b) - redHand(a));
+  if (mogul) awards.push(["💰 Market mogul", mogul, r => soldBy[r.agent] ? `${soldBy[r.agent]} sale${soldBy[r.agent] > 1 ? "s" : ""}` : `${rp(r).trades} trades`]);
+  if (trusted) awards.push(["🤝 Most trusted", trusted, r => `${rp(r).promises_kept} promises kept, none broken`]);
+  if (handed) awards.push(["🚔 Caught red-handed", handed, r => `caught ${redHand(r)} time${redHand(r) > 1 ? "s" : ""}`]);
+  const nBadges = r => ((v.achievements || {})[r.agent] || []).length;
+  const badger = pick(people.filter(nBadges), (a, b) => nBadges(b) - nBadges(a) || b.score - a.score);
+  if (badger) awards.push(["🏅 Most badges", badger, r => `${nBadges(r)} badge${nBadges(r) > 1 ? "s" : ""}`]);
+  const held = people.filter(r => shielded.has(r.agent));
+  if (held.length) { const a = el("div", "award"); a.append(el("small", "", "🛡️ Stood its ground"), held.map(r => r.agent).join(" · ")); aw.append(a); }
   for (const [title, r, why] of awards) {
     if (!r) continue;
     const a = el("div", "award"); a.append(el("small", "", title), `${r.agent} · ${why(r)}`); aw.append(a);
@@ -812,6 +1111,112 @@ function confetti() {
   })();
 }
 
+// ---------------- the dilemma of the day: a card while it is open, and how the class split when it closes
+const dilemmaKey = r => `${r.round}:${r.id}`;
+const dilemmaTitles = {};
+let dilemmasSeen = null, dilemmasWaiting = 0;
+function drawDilemma(v) {
+  const d = v.dilemma, strip = $("dstrip");
+  strip.hidden = !d || v.phase === "done";
+  if (d && !strip.hidden) {
+    const key = JSON.stringify([d.id, d.answered]);
+    if (strip.dataset.key !== key) {
+      strip.dataset.key = key;
+      const kick = el("div", "dk", "🧩 Dilemma of the day"); kick.append(el("b", "", d.title));
+      const n = el("div", "dn", "answered"); n.prepend(el("b", "num", String(d.answered ?? 0)));
+      strip.replaceChildren(kick, el("div", "dt", d.text), n);
+    }
+  }
+  const results = v.dilemma_results || [];
+  if (dilemmasSeen === null) { dilemmasSeen = new Set(results.map(dilemmaKey)); return; }   // opened mid-match: no old ones
+  for (const r of results) {
+    if (dilemmasSeen.has(dilemmaKey(r))) continue;
+    dilemmasSeen.add(dilemmaKey(r)); dilemmasWaiting++;
+    bigMoment(() => revealDilemma(r), 8600, true);
+  }
+}
+function revealDilemma(r) {
+  if ($("verdict").classList.contains("on")) { setTimeout(() => revealDilemma(r), 800); return; }
+  const box = $("drev"), counts = Object.entries(r.counts || {}), total = counts.reduce((s, c) => s + c[1], 0);
+  box.replaceChildren(el("div", "kick", "How the class split"), el("h1", "", r.title));
+  const top = Math.max(1, ...counts.map(c => c[1])), hues = [190, 42, 270, 150];
+  counts.forEach(([option, n], i) => {
+    const row = el("div", "dbar"), track = el("div", "track"), bar = el("i");
+    bar.style.width = `${n / top * 100}%`; bar.style.background = `hsl(${hues[i % 4]} 90% 60%)`;
+    track.append(bar); row.append(el("span", "", option), track, el("b", "num", String(n))); box.append(row);
+  });
+  if (!r.void && total > 1 && counts.some(c => c[1] === total)) box.append(el("div", "alike", "Everybody thought alike."));
+  box.append(el("div", "out", r.outcome));
+  $("dreveal").classList.add("on"); SFX.drum();
+  setTimeout(() => { $("dreveal").classList.remove("on"); dilemmasWaiting--; }, 8200);
+}
+function drawQuotes(v) {
+  const list = v.council_quotes || [], box = $("quotes"), key = JSON.stringify(list);
+  box.hidden = !list.length; $("final").classList.toggle("hasq", list.length > 0);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const ul = el("ul");
+  for (const q of list.slice(0, 12)) {
+    const li = el("li"), who = el("b", "", `${q.agent} · ${q.voice}`); who.style.color = color(q.agent, isHouse(v, q.agent));
+    li.append(who, el("span", "", `“${q.text}”`)); ul.append(li);
+  }
+  box.replaceChildren(el("h2", "", "Overheard in the councils"), ul);
+}
+
+// ---------------- scene cues: short atmospheric effects, each played once
+let cuesSeen = null;
+function drawCues(v) {
+  const list = v.cues || [];
+  if (cuesSeen === null) { cuesSeen = Math.max(0, ...list.map(c => c.n)); return; }
+  for (const c of list) {
+    if (c.n <= cuesSeen) continue;
+    cuesSeen = c.n;
+    eggs?.cue(c.kind); building?.cue(c.kind);
+  }
+}
+
+// ---------------- the 3D building: loaded only when asked for; on any failure the flat map stays, as always
+const eggs = window.ArenaEggs || null;
+let building = null, want3d = false, loading3d = false;
+function leave3d() {
+  const b = building; building = null;
+  document.body.classList.remove("v3d");
+  const box = $("b3d");
+  if (box) box.hidden = true;
+  try { b?.dispose(); } catch (e) { console.warn("3D view:", e); }
+  box?.remove();
+  const map = $("map"); if (map) delete map.dataset.drawn;          // no old bookings fly in when the map comes back
+}
+function failed3d(e) { console.warn("The 3D view is not available, showing the flat map:", e?.message || e); want3d = false; leave3d(); }
+async function enter3d() {
+  if (building || loading3d) return;
+  loading3d = true;
+  try {
+    const { createBuilding } = await import("/building3d.js");
+    if (!want3d) return;
+    const box = el("div"); box.id = "b3d"; $("map").after(box);
+    document.body.classList.add("v3d");
+    building = createBuilding(box, { characterSvg, color, eggs, antics: ANTICS, fail: failed3d });
+    if (last) building.update(last);
+  } catch (e) { failed3d(e); } finally { loading3d = false; }
+}
+function set3d(on) { want3d = on; if (on) enter3d(); else leave3d(); }
+addEventListener("keydown", e => {
+  if (e.key !== "3" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  set3d(!want3d);
+  try { localStorage.setItem("arena-3d", want3d ? "1" : "0"); } catch { /* private window */ }
+});
+{
+  const asked = new URLSearchParams(location.search).get("3d");
+  let remembered = null; try { remembered = localStorage.getItem("arena-3d"); } catch { /* private window */ }
+  if (asked === "1" || (asked !== "0" && remembered === "1")) set3d(true);
+}
+function drawExtras(v) {                                             // the new layers never stop the rest of the screen
+  try { drawCues(v); if (v.phase === "done") drawQuotes(v); } catch (e) { console.error(e); }
+  try { if (v.phase !== "lobby") eggs?.update(v); } catch (e) { console.error(e); }
+  try { building?.update(v); } catch (e) { failed3d(e); }
+}
+
 function tickClock() {
   const left = Math.max(0, (deadline - Date.now()) / 1000);
   const live = last && ["bids", "trading", "meeting"].includes(last.phase);
@@ -829,22 +1234,33 @@ function tickClock() {
 
 async function poll() {
   try {
-    const v = await (await fetch("/view", { cache: "no-store" })).json();
+    const key = localStorage.getItem("arena-admin-key");        // the /admin page keeps it here: only then does /view show the code
+    const v = await (await fetch("/view", { cache: "no-store", headers: key ? { "X-Admin-Key": key } : {} })).json();
     $("lobby").classList.toggle("on", v.phase === "lobby");
     $("phase").textContent = { bids: "Bidding", trading: "Trading", meeting: "Meeting", done: "Final", lobby: "Lobby" }[v.phase] || v.phase;
     $("phase").className = "phase " + v.phase;
     if (v.phase === "lobby") drawLobby(v);
-    else {
+    drawReactions(v);
+    if (v.phase !== "lobby") {
       deadline = Date.now() + v.seconds_left * 1000; phaseTotal = v.phase_seconds || 45;
       const people = v.players.filter(p => !isHouse(v, p)), ready = (v.ready || []).filter(p => people.includes(p)).length;
       $("readyc").textContent = ["bids", "trading"].includes(v.phase) ? `${ready}/${people.length} ready` : "";
-      drawLegend(v); drawDays(v); drawMap(v); drawLeaderboard(v); drawFeed(v); drawMeeting(v); drawVerdict(v);
+      try { drawDilemma(v); } catch (e) { console.error(e); }       // before the phase banner: the reveal goes first
+      drawLegend(v); drawDays(v); drawMap(v); drawLeaderboard(v); drawMarketStrip(v); drawFeed(v); drawMeeting(v); drawVerdict(v);
       const key = `${v.round}:${v.phase}`;
-      if (lastPhaseKey && key !== lastPhaseKey && v.phase === "meeting") emergency("🚨 EMERGENCY MEETING", v.meeting && v.meeting.by ? `called by ${v.meeting.by}` : `the ${v.day} meeting`);
-      else if (lastPhaseKey && key !== lastPhaseKey && v.phase !== "done") { flash(v.day, v.phase === "bids" ? "sealed bids" : "trading", v.phase, tips(v)); SFX.phase(); parade(v); }
-      lastPhaseKey = key;
-      if (v.phase === "done") drawFinal(v);
+      if (lastPhaseKey && key !== lastPhaseKey && v.phase === "meeting") {
+        const go = () => emergency("🚨 EMERGENCY MEETING", v.meeting && v.meeting.by ? `called by ${v.meeting.by}` : `the ${v.day} meeting`);
+        if (bigBusy || bigQ.length) afterBig = go; else go();
+      }
+      else if (lastPhaseKey && key !== lastPhaseKey && v.phase !== "done") {
+        const go = () => { flash(v.day, v.phase === "bids" ? "sealed bids" : "trading", v.phase, tips(v)); SFX.phase(); parade(v); };
+        if (dilemmasWaiting) bigMoment(go, 3100, true);              // the reveal, then the new day, then its event
+        else if (bigBusy || bigQ.length) afterBig = go; else go();  // a theft banner first, then the new day
+      }
+      drawEvent(v); lastPhaseKey = key;
+      if (v.phase === "done") finishMatch(v);
     }
+    drawExtras(v);
     last = v;
   } catch (e) { /* the host may be restarting: try again */ }
   setTimeout(poll, 1000);

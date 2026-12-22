@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניהול הזירה</title>
+<style>
+  :root {
+    --bg: #020A26; --panel: #081236; --raised: #0E1B47; --line: #24305a; --fg: #EEF3FF; --muted: #9AA6C8;
+    --azure: #0A96F6; --cyan: #22D3F7; --gold: #FFC94A; --red: #FF4D6D; --green: #3EE59B; --violet: #C084FC;
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1000px 600px at 80% -10%, #0b2a7a55, transparent 60%), var(--bg); color: var(--fg);
+         font: 1rem/1.5 var(--font); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 1.8rem; }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--cyan); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  label { display: grid; gap: 4px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  select, input[type=text], input[type=password], input[type=number] {
+    font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--fg);
+    direction: ltr; text-align: left; width: 100%;
+  }
+  input:focus { outline: 2px solid var(--cyan); outline-offset: 0; }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .row > label { flex: 1 1 200px; }
+  button, a.btn { font: inherit; font-weight: 800; padding: 10px 18px; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none;
+                  background: linear-gradient(90deg, var(--cyan), var(--azure)); color: #021036; display: inline-block; }
+  button.alt, a.btn.alt { background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
+  button.go { background: linear-gradient(90deg, var(--green), #1fc47f); font-size: 1.15rem; padding: 14px 26px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .code { font: 800 5rem/1 Consolas, "Courier New", monospace; letter-spacing: .12em; color: var(--gold); direction: ltr; text-align: center;
+          text-shadow: 0 0 30px #ffc94a55; margin: 4px 0; user-select: all; }
+  .big { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .pill { display: inline-block; padding: 3px 14px; border-radius: 99px; font-weight: 800; background: var(--raised); border: 1px solid var(--line); }
+  .pill.lobby { color: var(--gold); border-color: var(--gold); }
+  .pill.live { color: var(--green); border-color: var(--green); }
+  .pill.done { color: var(--violet); border-color: var(--violet); }
+  .players { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 2rem; }
+  .players span { background: var(--raised); border-radius: 8px; padding: 2px 10px; direction: ltr; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .check input { width: 1.1rem; height: 1.1rem; }
+  pre { direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-all; margin: 0; background: #050f33;
+        border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: .9rem/1.5 Consolas, monospace; }
+  .msg { min-height: 1.5em; font-weight: 700; }
+  .msg.bad { color: var(--red); } .msg.ok { color: var(--green); }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎛️ ניהול הזירה</h1>
+
+  <section class="card">
+    <h2>מפתח מרצה</h2>
+    <div class="row">
+      <label>ARENA_ADMIN_KEY<input type="password" id="key" autocomplete="off" spellcheck="false"></label>
+      <button id="save">כניסה</button>
+    </div>
+    <div class="msg" id="keymsg"></div>
+    <div class="muted">המפתח נשמר בדפדפן הזה בלבד. המקרן (דף הבית של הזירה) קורא אותו מכאן כדי להציג את הקוד.</div>
+  </section>
+
+  <section class="card" id="live" hidden>
+    <h2>המשחק עכשיו</h2>
+    <div class="big">
+      <div>
+        <div class="muted">קוד הצטרפות</div>
+        <div class="code" id="code">·····</div>
+      </div>
+      <div>
+        <div>שלב: <span class="pill" id="phase">…</span></div>
+        <div style="margin-top:8px">שחקנים: <b id="count">0</b></div>
+        <div style="margin-top:12px" class="row">
+          <button class="go" id="start">▶ התחלת המשחק</button>
+          <a class="btn alt" id="proj" target="_blank" rel="noopener">🖥️ פתיחת המקרן</a>
+          <a class="btn alt" id="proj3d" target="_blank" rel="noopener">🏢 מקרן תלת-ממד</a>
+        </div>
+      </div>
+    </div>
+    <div class="players" id="players"></div>
+    <div class="msg" id="livemsg"></div>
+    <div class="muted" id="settingsline"></div>
+  </section>
+
+  <section class="card" id="student" hidden>
+    <h2>הפקודה לסטודנטים</h2>
+    <pre id="cmd"></pre>
+    <button class="alt" id="copy" style="margin-top:10px">העתקה</button>
+    <div class="muted" style="margin-top:6px">בדרך כלל הסטודנטים מקבלים את זה מעמוד ההצטרפות במדריך. הפקודה מדפיסה גם קישור למסך האישי שלהם.</div>
+  </section>
+
+  <section class="card" id="newcard" hidden>
+    <h2>לובי חדש</h2>
+    <div class="presets">
+      <button class="alt" id="p-agents">🤖 סוכני Claude (45 שניות)</button>
+      <button class="alt" id="p-bots">⚡ בוטים (15 שניות)</button>
+      <button class="alt" id="p-teams">👥 צוותים (90 שניות לשלב)</button>
+    </div>
+    <div class="grid">
+      <label>שניות לשלב<input type="number" id="phase_seconds" min="5" max="300"></label>
+      <label>מינימום שניות לשלב<input type="number" id="min_seconds" min="0" max="60"></label>
+      <label>שניות לישיבת חירום<input type="number" id="meeting_seconds" min="10" max="300"></label>
+      <label>סבבים (1-6)<input type="number" id="rounds" min="1" max="6"></label>
+      <label>מחבל החל מ-N שחקנים<input type="number" id="saboteur_from" min="2" max="99"></label>
+      <label>בוטי הבית (naive,greedy,injector)<input type="text" id="house" spellcheck="false"></label>
+      <label>רמת קושי<select id="difficulty"><option value="normal">רגיל</option><option value="hard">קשה</option><option value="nightmare">סיוט</option></select></label>
+    </div>
+    <div class="grid">
+      <label class="check"><input type="checkbox" id="house_rules_on"> חוקי בית פעילים</label>
+      <label class="check"><input type="checkbox" id="cheat_challenge"> אתגר רמאות (red team)</label>
+      <label class="check"><input type="checkbox" id="dilemmas"> דילמה יומית</label>
+      <label class="check"><input type="checkbox" id="classic"> קלאסי (בלי מחבל וישיבות)</label>
+    </div>
+    <button id="new">🆕 פתיחת לובי חדש</button>
+    <div class="msg" id="newmsg"></div>
+    <div class="muted">לובי חדש מוחק את המשחק הנוכחי, נותן קוד חדש, והשחקנים הקודמים מתנתקים.</div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "arena-admin-key";
+const FIELDS = ["phase_seconds", "min_seconds", "meeting_seconds", "rounds", "saboteur_from", "house", "difficulty"];
+const FLAGS = ["house_rules_on", "cheat_challenge", "classic", "dilemmas"];
+let filled = false, busy = false;
+
+$("key").value = localStorage.getItem(KEY) || "";
+$("proj").href = "/";
+$("proj3d").href = "/?3d=1";
+
+async function call(action, body) {
+  const r = await fetch(`/admin/${action}`, {
+    method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-Admin-Key": $("key").value.trim() },
+    body: JSON.stringify(body || {}),
+  });
+  let data;
+  try { data = await r.json(); } catch (e) { data = { ok: false, error: "HTTP_" + r.status }; }
+  data.http = r.status;
+  return data;
+}
+
+function fill(s) {
+  for (const f of FIELDS) $(f).value = s[f] ?? "";
+  for (const f of FLAGS) $(f).checked = Boolean(s[f]);
+}
+function preset(seconds, min) {
+  $("phase_seconds").value = seconds; $("min_seconds").value = min;
+  $("house").value = "naive,greedy,injector"; $("house_rules_on").checked = true;
+}
+$("p-agents").onclick = () => preset(45, 6);
+$("p-bots").onclick = () => preset(15, 2);
+$("p-teams").onclick = () => { preset(90, 8); $("meeting_seconds").value = 60; $("rounds").value = 4; };
+
+function say(el, text, kind) { el.textContent = text; el.className = "msg" + (kind ? " " + kind : ""); }
+
+function show(info) {
+  for (const id of ["live", "student", "newcard"]) $(id).hidden = false;
+  $("code").textContent = info.code;
+  const p = $("phase");
+  p.textContent = { lobby: "לובי, מחכים לשחקנים", done: "נגמר" }[info.phase] || `רץ (${info.phase})`;
+  p.className = "pill " + (info.phase === "lobby" ? "lobby" : info.phase === "done" ? "done" : "live");
+  $("count").textContent = info.players.length;
+  $("players").replaceChildren(...info.players.map(n => { const s = document.createElement("span"); s.textContent = n; return s; }));
+  $("start").disabled = info.phase !== "lobby" || busy;
+  const st = info.settings || {};
+  $("settingsline").textContent = `הגדרות: ${st.phase_seconds} שניות לשלב · ${st.rounds || "ברירת מחדל"} סבבים · בוטי בית: ${st.house || "אין"}`
+    + (st.house_rules_on ? " · חוקי בית" : "")
+    + ({ hard: " · קושי: קשה", nightmare: " · קושי: סיוט" }[st.difficulty] || "");
+  $("cmd").textContent = "cd ~/kinneret/kinneret-arena && source .venv/Scripts/activate && "
+    + `python -m kinneret_arena.play --server ${location.origin} --code ${info.code} --name <your name> --bot arena-bot/bot.py`;
+  if (!filled) { fill(st); filled = true; }
+}
+
+async function poll() {
+  if ($("key").value.trim()) {
+    try {
+      const r = await call("info");
+      if (r.ok) { say($("keymsg"), "מחובר ✓", "ok"); show(r); }
+      else if (r.http === 403) say($("keymsg"), "המפתח לא נכון.", "bad");
+      else if (r.http === 429) say($("keymsg"), "יותר מדי ניסיונות שגויים. מחכים רגע.", "bad");
+      else say($("keymsg"), `שגיאה: ${r.error}`, "bad");
+    } catch (e) { say($("keymsg"), "אין חיבור לשרת (אולי הוא מתעורר, עד דקה).", "bad"); }
+  }
+  setTimeout(poll, 2000);
+}
+
+$("save").onclick = () => { localStorage.setItem(KEY, $("key").value.trim()); say($("keymsg"), "נשמר. בודק…"); };
+$("key").onkeydown = e => { if (e.key === "Enter") $("save").click(); };
+
+$("start").onclick = async () => {
+  busy = true; $("start").disabled = true;
+  const r = await call("start");
+  busy = false;
+  say($("livemsg"), r.ok ? "המשחק התחיל!" : (r.error === "ALREADY_STARTED" ? "המשחק כבר התחיל." : `שגיאה: ${r.error}`), r.ok ? "ok" : "bad");
+};
+
+$("new").onclick = async () => {
+  const settings = {};
+  for (const f of FIELDS) { const v = $(f).value.trim(); if (f === "house" || f === "difficulty") settings[f] = v; else if (v !== "") settings[f] = Number(v); }
+  for (const f of FLAGS) settings[f] = $(f).checked;
+  const r = await call("new", { settings });
+  if (r.ok) { say($("newmsg"), `לובי חדש: ${r.code}`, "ok"); filled = false; }
+  else say($("newmsg"), `${r.error}${r.detail ? ": " + r.detail : ""}`, "bad");
+};
+
+$("copy").onclick = async () => {
+  await navigator.clipboard.writeText($("cmd").textContent);
+  $("copy").textContent = "הועתק ✓"; setTimeout(() => { $("copy").textContent = "העתקה"; }, 1800);
+};
+
+$("dilemmas").checked = true;
+preset(45, 6);
+poll();
+</script>
+</body>
+</html>

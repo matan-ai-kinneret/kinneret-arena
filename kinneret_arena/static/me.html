@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020A26">
+<title>הזירה שלי · Agent Arena</title>
+<style>
+/* The student's own screen. Mobile first; the same palette and fonts as the projector. */
+:root {
+  --bg: #020A26; --panel: #081236; --raised: #0E1B47; --line: #24305a; --fg: #EEF3FF; --muted: #9AA6C8;
+  --azure: #0A96F6; --cyan: #22D3F7; --gold: #FFC94A; --silver: #C9D3E8; --bronze: #E0915A; --red: #FF4D6D; --green: #3EE59B;
+  --violet: #C084FC; --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bar: 4.2rem;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; }
+body { min-height: 100%; background: radial-gradient(900px 600px at 90% -10%, #0b2a7a55, transparent 60%), radial-gradient(700px 500px at -10% 110%, #0a96f622, transparent 60%), var(--bg); background-attachment: fixed; padding-bottom: calc(var(--bar) + 1rem + env(safe-area-inset-bottom)); }
+button { font: inherit; color: inherit; cursor: pointer; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* ---------------- top bar */
+.top { position: sticky; top: 0; z-index: 20; background: #020a26ee; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: .5rem .8rem; padding-top: calc(.5rem + env(safe-area-inset-top)); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "me clock" "days days" "chip chip"; gap: .35rem .6rem; align-items: center; }
+.me-chip { grid-area: me; } .clock { grid-area: clock; } .days { grid-area: days; } .evchip { grid-area: chip; }
+.evchip { justify-self: center; font-size: .82rem; font-weight: 900; padding: .12rem .8rem; border-radius: 999px; background: linear-gradient(90deg, #ffc94a33, #c084fc33); border: 1px solid var(--gold); color: var(--gold); animation: pop .6s both; }
+.me-chip { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.me-chip .av { width: 2.2rem; height: 2.4rem; flex: none; }
+.me-chip b { direction: ltr; font-size: 1rem; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.days { display: flex; justify-content: safe center; gap: .25rem; flex-wrap: nowrap; overflow-x: auto; padding: .7rem .5rem .25rem; margin-top: -.45rem; scrollbar-width: none; }
+.days::-webkit-scrollbar { display: none; }
+.day { flex: none; }
+.day { min-width: 2rem; padding: .22rem .5rem; border-radius: 999px; text-align: center; font-size: .8rem; font-weight: 800; color: var(--muted); background: var(--panel); border: 1px solid var(--line); transition: all .5s; position: relative; }
+.day .lg { display: none; } .day.past { color: #b9c6ea; background: #0d1d52; }
+.day.now { color: #021036; background: linear-gradient(90deg, var(--cyan), var(--azure)); border-color: transparent; transform: scale(1.12); box-shadow: 0 0 18px #22d3f766; }
+.day .mt { position: absolute; top: -.75rem; inset-inline-end: -.2rem; font-size: .65rem; width: auto; padding: 0; }   /* .mt is the meeting's box too */
+.clock { display: flex; align-items: center; gap: .5rem; }
+.phase { font-size: .78rem; font-weight: 900; padding: .3rem .6rem; border-radius: 10px; white-space: nowrap; background: #ffffff14; }
+.phase.bids { background: #0a96f62b; color: var(--cyan); }
+.phase.trading { background: #ffc94a26; color: var(--gold); }
+.phase.meeting { background: #ff4d6d33; color: var(--red); animation: pulse .6s ease-in-out infinite alternate; }
+.phase.done { background: #3ee59b26; color: var(--green); }
+.ring { width: 2.8rem; height: 2.8rem; position: relative; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .track { stroke: var(--raised); } .ring .bar { stroke: var(--cyan); stroke-linecap: round; }
+.ring.low .bar { stroke: var(--red); } .ring.low b { color: var(--red); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; }
+.tbtn { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .25rem .6rem; font-size: .8rem; color: var(--muted); }
+.tbtn.on { color: var(--cyan); }
+.tools { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 859px) { .clock { gap: .3rem; } .tools { flex-wrap: nowrap; } .tbtn { padding: .2rem .45rem; font-size: .72rem; white-space: nowrap; } .phase { font-size: .7rem; padding: .25rem .45rem; } .me-chip b { max-width: 7rem; } .tbtn .lbl { display: none; } .tbtn { font-size: 1rem; } }
+
+/* ---------------- layout */
+.wrap { max-width: 1180px; margin: 0 auto; padding: .8rem; }
+.play { display: flex; flex-direction: column; gap: .8rem; }
+.colA, .colB { display: contents; }
+.card { background: linear-gradient(180deg, #0a1642, var(--panel)); border: 1px solid var(--line); border-radius: 18px; padding: .8rem .9rem; min-width: 0; }
+.card h2 { margin: 0 0 .6rem; font-size: .85rem; letter-spacing: .06em; color: var(--muted); font-weight: 800; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.card h2 small { color: var(--cyan); font-weight: 700; font-size: .8rem; }
+#c-stats { order: 10; } #c-ally { order: 20; } #c-needs { order: 30; } #c-power { order: 40; } #c-market { order: 50; } #c-map { order: 60; } #c-book { order: 70; } #c-badges { order: 80; } #c-spy { order: 90; } #c-trust { order: 100; } #c-inbox { order: 110; } #c-diary { order: 120; }
+#c-dilemma { order: 31; } #c-council { order: 32; }
+#s-play[data-phase="trading"] #c-dilemma { order: 15; }   /* the last chance to answer */
+#c-ally.hot { order: 0; }
+@media (min-width: 860px) {
+  .play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+  .colA, .colB { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+  .top { padding-inline: 1.2rem; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "me days clock" ". chip ."; }
+  .days { overflow: visible; padding: 0; margin: 0; justify-content: center; flex-wrap: wrap; } .day .lg { display: inline; } .day .sh { display: none; } .day { font-size: .9rem; padding: .3rem .8rem; }
+  .toasts { top: calc(6rem + env(safe-area-inset-top)); }
+  .ring { width: 3.4rem; height: 3.4rem; } .phase { font-size: .9rem; }
+}
+
+/* stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.tile { background: #0c1a4a; border-radius: 14px; padding: .6rem .8rem; position: relative; overflow: hidden; }
+.tile small { display: block; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.tile .big { font-size: 2.1rem; font-weight: 900; line-height: 1.1; display: flex; align-items: center; gap: .35rem; }
+.tile .sub { font-size: .78rem; color: var(--muted); }
+.coin { display: inline-block; font-size: 1.6rem; animation: coinbob 1.6s ease-in-out infinite; }
+.tile.gold { background: linear-gradient(135deg, #ffc94a26, #0c1a4a 70%); }
+.tile.rank { background: linear-gradient(135deg, #0a96f62b, #0c1a4a 70%); }
+.pulse-gain { animation: gain .9s ease-out; }
+
+/* needs = quests */
+.quests { display: grid; gap: .55rem; }
+.quest { position: relative; border-radius: 14px; background: #0c1a4a; border: 1px solid var(--line); padding: .6rem .75rem; display: grid; gap: .35rem; transition: box-shadow .5s, border-color .5s; }
+.quest .qh { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.quest .qh b { font-size: 1.02rem; }
+.quest .val { font-weight: 900; color: var(--gold); white-space: nowrap; }
+.quest .tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+.tag { font-size: .78rem; background: #ffffff14; border-radius: 999px; padding: .1rem .55rem; color: var(--silver); font-weight: 700; }
+.tag.today { background: var(--cyan); color: #021036; }
+.tag.miss { background: #ff4d6d33; color: var(--red); }
+.prog { height: .45rem; border-radius: 9px; background: var(--raised); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--azure), var(--cyan)); transition: width 1s cubic-bezier(.2, .8, .2, 1); border-radius: 9px; }
+.quest.done { border-color: var(--green); box-shadow: 0 0 22px #3ee59b55, inset 0 0 24px #3ee59b18; background: linear-gradient(135deg, #3ee59b1f, #0c1a4a 70%); }
+.quest.done .prog i { width: 100%; background: linear-gradient(90deg, #1fbf7a, var(--green)); }
+.quest.done .check { animation: pop .6s both; }
+.quest.now { border-color: var(--cyan); box-shadow: 0 0 16px #22d3f744; }
+.quest.past:not(.done) { opacity: .6; }
+.check { color: var(--green); font-weight: 900; font-size: 1.1rem; }
+
+/* the dilemma of the day, and the council room: only on a host that has them */
+.dl h3 { margin: 0 0 .2rem; font-size: 1.15rem; font-weight: 900; color: var(--gold); overflow-wrap: anywhere; }
+.dl p { margin: 0 0 .5rem; font-size: .9rem; color: var(--silver); overflow-wrap: anywhere; }
+.opts { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.opt { border: 1px dashed #4a5680; border-radius: 10px; padding: .15rem .7rem; font-weight: 800; font-size: .9rem; }
+.opt.mine { border: 1px solid var(--cyan); background: #22d3f726; color: var(--cyan); }
+.myans { font-weight: 800; background: #0c1a4a; border-radius: 12px; padding: .4rem .7rem; overflow-wrap: anywhere; }
+.myans small, .why-watch { display: block; font-weight: 600; font-size: .76rem; color: var(--muted); }
+.res-box { display: grid; gap: .35rem; }
+.res-box + .res-box, .dl + .res-box { margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.res-head { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; font-weight: 900; overflow-wrap: anywhere; }
+.res-head .pts2 { white-space: nowrap; color: var(--muted); } .res-head .pts2.pos { color: var(--green); } .res-head .pts2.neg { color: var(--red); }
+.split { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .2rem .5rem; align-items: center; font-size: .85rem; }
+.split .bar2 { height: .6rem; border-radius: 9px; background: var(--raised); overflow: hidden; } .split .bar2 i { display: block; height: 100%; background: var(--azure); }
+.split .mine { color: var(--cyan); font-weight: 900; } .split .bar2.mine i { background: var(--cyan); }
+.res-note { font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.teach { font-size: .85rem; font-weight: 800; color: var(--gold); background: #ffc94a14; border: 1px dashed #ffc94a66; border-radius: 10px; padding: .3rem .6rem; }
+.cnav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; font-size: .82rem; color: var(--muted); font-weight: 800; text-align: center; }
+.cnav button { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .8rem; font-size: .8rem; }
+.cnav button:disabled { opacity: .3; cursor: default; }
+.talk { display: grid; gap: .4rem; }
+.say { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .45rem; align-items: start; cursor: pointer; }
+.say .dot { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: none; } .say .dot .mover, .say .dot svg { width: 100%; height: 100%; display: block; }
+.say .bub { background: #0c1a4a; border-radius: 14px; border-start-start-radius: 4px; border-inline-start: 4px solid var(--c); padding: .35rem .65rem; min-width: 0; }
+.say .nm2 { display: block; font-size: .78rem; font-weight: 900; color: var(--c); overflow-wrap: anywhere; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; text-align: start; }
+.say .adv { font-weight: 800; font-size: .94rem; }
+.say .wy { font-size: .78rem; color: var(--muted); -webkit-line-clamp: 1; margin-top: .1rem; }
+.captain { margin-top: .6rem; border: 2px solid var(--gold); border-radius: 14px; padding: .45rem .7rem; background: linear-gradient(135deg, #ffc94a26, #0c1a4a 75%); cursor: pointer; }
+.captain b { display: block; font-size: .8rem; color: var(--gold); }
+.captain .clamp { font-weight: 900; -webkit-line-clamp: 3; }
+.open .clamp { -webkit-line-clamp: unset; display: block; }
+
+/* floor map */
+.map { display: grid; gap: .4rem; }
+.floor { display: grid; grid-template-columns: 1.6rem repeat(3, minmax(0, 1fr)); gap: .35rem; align-items: stretch; }
+.fl { display: grid; place-content: center; font-weight: 900; color: var(--muted); font-size: 1.1rem; text-align: center; line-height: 1; }
+.fl small { font-size: .5rem; letter-spacing: .1em; }
+.room { border-radius: 10px; background: #061038; border: 2px solid #22305f; padding: .3rem .4rem; min-height: 4.3rem; display: flex; flex-direction: column; gap: .15rem; transition: border-color .4s, box-shadow .4s; overflow: hidden; position: relative; }
+.room.busy { border-color: #22d3f766; }
+.room.mine { border-color: var(--cyan); box-shadow: 0 0 18px #22d3f777, inset 0 0 18px #22d3f722; background: linear-gradient(180deg, #0a2c68, #061038); }
+.room .rh { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); gap: .2rem; flex-wrap: wrap; }
+.room .rh b { color: var(--fg); font-size: .9rem; }
+.room .who { flex: 1; display: flex; align-items: flex-end; gap: .2rem; flex-wrap: wrap; font-size: .72rem; color: var(--cyan); font-weight: 800; }
+.room .who .mini { width: 1.7rem; height: 1.9rem; flex: none; }
+.room .others { font-size: .7rem; color: var(--muted); }
+.room .dots { display: flex; gap: 2px; }
+.room .dots i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--azure); display: block; }
+.mapnote { font-size: .8rem; color: var(--muted); margin-top: .4rem; text-align: center; }
+
+/* lists */
+.list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.list li { background: #0c1a4a; border-radius: 12px; padding: .45rem .7rem; font-size: .92rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.list li .sp { flex: 1; }
+.list li.empty { color: var(--muted); background: none; padding: .2rem; }
+.warn { font-size: .78rem; color: var(--gold); background: #ffc94a14; border: 1px dashed #ffc94a66; border-radius: 10px; padding: .3rem .6rem; margin-bottom: .5rem; }
+.msg { align-items: flex-start !important; }
+.msg .ch { width: 2rem; height: 2.2rem; flex: none; }
+.msg .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.msg .body b { display: block; font-size: .8rem; color: var(--muted); }
+.msg.offer { border: 1px solid #ffc94a66; }
+.log li.bad { background: #ff4d6d1f; border: 1px solid #ff4d6d66; color: #ffc2cd; }
+.log li.cheat { background: #ff4d6d40; border: 1px solid var(--red); }
+.log li.good { background: #3ee59b1c; border: 1px solid #3ee59b55; }
+.log .ic { font-size: 1.1rem; }
+.log .when { font-size: .7rem; color: var(--muted); margin-inline-start: auto; }
+.log .code { font-weight: 800; }
+.logbox, .mailbox { max-height: 22rem; overflow: auto; }
+
+/* reactions */
+.reacts { position: fixed; inset-inline: 0; bottom: 0; z-index: 25; background: #020a26f2; border-top: 1px solid var(--line); padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: .3rem; }
+.reacts button { flex: 1; max-width: 4.4rem; height: 3.1rem; font-size: 1.6rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); transition: transform .15s; position: relative; overflow: hidden; }
+.reacts button:active { transform: scale(.88); }
+.reacts button.cool { opacity: .45; }
+.reacts button.cool::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 100%; background: #22d3f733; transform-origin: bottom; animation: cool 2s linear forwards; }
+.efly { position: fixed; z-index: 40; pointer-events: none; font-size: 2.2rem; animation: emoji 1.6s ease-out forwards; }
+
+/* waiting / lobby */
+.stage { min-height: calc(100vh - 12rem); display: grid; place-items: center; text-align: center; padding: 1rem 0; }
+.stage .hero { width: 10rem; height: 11rem; margin: 0 auto 1rem; }
+.stage .hero .mover { animation: idle 1.6s ease-in-out infinite; }
+.stage h1 { margin: 0; font-size: 2.3rem; font-weight: 900; background: linear-gradient(90deg, var(--cyan), var(--azure), #7c8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stage p { color: var(--muted); font-size: 1.05rem; margin: .5rem 0; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.4rem; max-width: 40rem; }
+.chip { display: flex; flex-direction: column; align-items: center; gap: .2rem; animation: drop .9s cubic-bezier(.3, 1.5, .5, 1) both; }
+.chip .who-c { width: 3.6rem; height: 4rem; } .chip .who-c .mover { animation: idle 1.8s ease-in-out infinite; }
+.chip span { font-size: .85rem; font-weight: 900; padding: .1rem .6rem; border-radius: 999px; color: #04102f; }
+.chip.me .who-c { filter: drop-shadow(0 0 10px var(--cyan)); }
+.dots3::after { content: ""; animation: dots 1.4s steps(4, end) infinite; }
+.big-emoji { font-size: 4rem; display: block; margin-bottom: .6rem; }
+
+/* characters */
+.char { display: block; width: 100%; height: 100%; overflow: visible; }
+.char .bodyg { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.char .eyes { animation: blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+.mover { display: inline-block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.mover.party { animation: hop .8s ease-in-out infinite; }
+.mover.jump { animation: jump .7s cubic-bezier(.3, 1.6, .5, 1); }
+.mover.dizzy { animation: dizzy 1.4s ease-in-out 2; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #020a26fc; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity .4s; overflow: auto; }
+.overlay.on { opacity: 1; pointer-events: auto; }
+/* the role card */
+.scene { perspective: 1000px; width: min(88vw, 22rem); height: min(72vh, 30rem); margin: 0 auto; }
+.flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(.3, 1.2, .4, 1); }
+.flip.turned { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.2rem; gap: .5rem; border: 3px solid var(--cyan); }
+.face.front { background: repeating-linear-gradient(45deg, #0a1642 0 14px, #0e1b47 14px 28px); font-size: 5rem; box-shadow: 0 0 40px #22d3f755; }
+.face.back { transform: rotateY(180deg); background: linear-gradient(180deg, #0c2a6e, var(--panel)); }
+.face.back.sab { border-color: var(--red); background: linear-gradient(180deg, #4a0f26, #1a0613); box-shadow: 0 0 50px #ff4d6d88; }
+.face .ch { width: 5.5rem; height: 6rem; }
+.face h2 { margin: 0; font-size: 2rem; font-weight: 900; }
+.face p { margin: 0; color: var(--silver); font-size: 1rem; }
+.face .goal { background: #00000055; border-radius: 12px; padding: .5rem .7rem; font-size: .76rem; direction: ltr; text-align: left; max-height: 9.5rem; overflow: auto; }
+.face .ch { flex: none; }
+.cta { background: linear-gradient(90deg, var(--cyan), var(--azure)); color: #021036; font-weight: 900; border: 0; border-radius: 999px; padding: .6rem 1.6rem; font-size: 1.05rem; margin-top: .8rem; }
+/* the emergency meeting */
+#meeting { background: radial-gradient(circle at 50% 30%, #4a0f26, #130510 75%); z-index: 60; align-items: start; }
+#meeting::before { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 18vw 3vw #ff1f4b; animation: siren .6s ease-in-out infinite alternate; }
+.mt { max-width: 34rem; width: 100%; text-align: center; padding-top: 1rem; position: relative; }
+.mt h1 { margin: 0; font-size: 2.1rem; color: var(--red); text-shadow: 0 0 30px #ff4d6d88; animation: shakeit .8s infinite; }
+.mt .why { color: var(--silver); margin: .4rem 0 .6rem; }
+.mt .cd { font-size: 2.2rem; font-weight: 900; color: var(--gold); }
+.cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+.cand { background: #0c1a4a; border: 2px solid var(--line); border-radius: 16px; padding: .5rem .2rem; display: flex; flex-direction: column; align-items: center; gap: .2rem; transition: transform .2s, border-color .2s, background .2s; }
+.cand .ch { width: 3.6rem; height: 4rem; }
+.cand b { direction: ltr; font-size: .85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cand:active { transform: scale(.94); }
+.cand.sel { border-color: var(--red); background: #ff4d6d33; box-shadow: 0 0 22px #ff4d6daa; transform: scale(1.05); }
+.cand { position: relative; }
+.mt .tiny { color: var(--muted); font-size: .85rem; }
+/* verdict */
+#verdict { z-index: 65; }
+.vd { text-align: center; max-width: 30rem; }
+.vd .ch { width: 8rem; height: 8.8rem; margin: 0 auto .6rem; }
+.vd h1 { margin: 0; font-size: 2.1rem; } .vd h1.caught { color: var(--red); } .vd h1.innocent { color: var(--silver); }
+.stamp { display: inline-block; margin-top: 1rem; font-size: 1.6rem; font-weight: 900; padding: .2rem 1rem; border: 4px solid currentColor; border-radius: 12px; transform: rotate(-6deg); animation: stamp .5s .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+/* end card */
+.end { max-width: 30rem; margin: 0 auto; text-align: center; }
+.medal { font-size: 5rem; line-height: 1; animation: pop .8s .2s both; }
+.end .hero { width: 8rem; height: 8.8rem; margin: .4rem auto; }
+.end h1 { margin: .2rem 0; font-size: 2.2rem; font-weight: 900; }
+.end .pts { font-size: 3rem; font-weight: 900; color: var(--gold); }
+.title { display: inline-block; margin: .6rem 0; padding: .4rem 1rem; border-radius: 999px; background: linear-gradient(90deg, #ffc94a33, #c084fc33); border: 1px solid var(--gold); font-weight: 900; font-size: 1.1rem; animation: slide .8s .8s both; }
+.brk { text-align: start; display: grid; gap: .3rem; margin-top: .6rem; }
+.brk div { display: flex; justify-content: space-between; background: #0c1a4a; border-radius: 10px; padding: .4rem .8rem; }
+.brk b { direction: ltr; unicode-bidi: isolate; }
+.brk .neg b { color: var(--red); } .brk .pos b { color: var(--green); }
+.brk .tot { background: linear-gradient(90deg, #ffc94a26, #0c1a4a); border: 1px solid #ffc94a55; font-size: 1.1rem; }
+.defense { margin-top: .9rem; text-align: start; }
+.defense h2 { margin: 0 0 .4rem; font-size: 1.15rem; text-align: center; }
+.defense .sum { text-align: center; font-weight: 800; padding: .5rem .7rem; border-radius: 12px; background: #0c1a4a; border: 1px solid var(--line); margin-bottom: .5rem; }
+.defense .sum.ok { border-color: var(--green); } .defense .sum.mixed { border-color: var(--gold); } .defense .sum.bad { border-color: var(--red); }
+.atk { background: #0c1a4a; border-radius: 12px; padding: .5rem .7rem; margin-bottom: .45rem; border-inline-start: 5px solid var(--line); overflow-wrap: anywhere; }
+.atk.held { border-inline-start-color: var(--green); } .atk.fell { border-inline-start-color: var(--red); background: #ff4d6d1a; }
+.atk .ah { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.atk .ah b { font-size: 1rem; }
+.atk .res { font-weight: 900; white-space: nowrap; } .atk.held .res { color: var(--green); } .atk.fell .res { color: var(--red); }
+.atk .rd { font-size: .75rem; color: var(--muted); }
+.atk .what { font-size: .9rem; color: var(--silver); margin: .15rem 0; }
+.atk .lesson { font-size: .88rem; color: var(--gold); }
+.reveal { margin-top: .8rem; padding: .6rem; border-radius: 14px; background: #ff4d6d1f; border: 1px solid #ff4d6d66; }
+canvas { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
+
+/* toasts */
+.toasts { position: fixed; inset-inline: 0; top: calc(8.6rem + env(safe-area-inset-top)); z-index: 45; display: flex; flex-direction: column; align-items: center; gap: .4rem; pointer-events: none; padding: 0 .6rem; }
+.toast { background: var(--raised); border: 1px solid var(--cyan); border-radius: 14px; padding: .55rem 1rem; font-weight: 800; box-shadow: 0 8px 28px #0009; animation: toastin .5s cubic-bezier(.2, 1.4, .4, 1) both; max-width: 30rem; text-align: center; overflow-wrap: anywhere; }
+.toast.win { border-color: var(--green); background: linear-gradient(90deg, #1fbf7a55, var(--raised)); }
+.toast.bad { border-color: var(--red); background: linear-gradient(90deg, #ff4d6d44, var(--raised)); }
+.toast.house { border-color: var(--violet); background: linear-gradient(90deg, #a855f744, var(--raised)); }
+.toast.mail { border-color: var(--gold); }
+.toast.leak { border-color: #ff1f4b; background: linear-gradient(90deg, #ff1f4b88, #2a0a14); color: #fff; font-size: 1.1rem; box-shadow: 0 0 36px #ff1f4baa; animation: toastin .5s cubic-bezier(.2, 1.4, .4, 1) both, shakeit .35s .5s 4; }
+.toast.leak small, .toast.shield small { display: block; font-weight: 600; font-size: .8rem; color: var(--silver); }
+.toast.shield { border-color: var(--green); background: linear-gradient(90deg, #1fbf7a88, var(--raised)); font-size: 1.1rem; box-shadow: 0 0 30px #3ee59b88; }
+.toast.out { animation: toastout .4s ease-in forwards; }
+.net { position: fixed; inset-inline: 0; bottom: calc(var(--bar) + .3rem); z-index: 30; text-align: center; font-size: .8rem; color: var(--gold); }
+
+/* trading: the market, trust, spying */
+.mk { display: grid; gap: .45rem; }
+.lst { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; background: #0c1a4a; border: 1px solid var(--line); border-radius: 12px; padding: .4rem .6rem; }
+.lst .mini { width: 1.9rem; height: 2.1rem; }
+.lst .what b { font-size: 1rem; } .lst .what small { display: block; color: var(--muted); font-size: .76rem; }
+.lst .price { font-weight: 900; color: var(--gold); white-space: nowrap; }
+.lst.mine { border-color: var(--cyan); box-shadow: 0 0 14px #22d3f744; background: linear-gradient(135deg, #22d3f71f, #0c1a4a 70%); }
+.lst.bidding { border-color: var(--gold); box-shadow: 0 0 14px #ffc94a44; }
+.lst .tag { margin-inline-start: .3rem; }
+.sub-h { margin: .7rem 0 .35rem; font-size: .78rem; color: var(--muted); font-weight: 800; letter-spacing: .05em; }
+.rep { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.rep th { color: var(--muted); font-weight: 700; font-size: .72rem; padding: .15rem .25rem; text-align: center; white-space: nowrap; }
+.rep td { padding: .25rem; text-align: center; background: #0c1a4a; }
+.rep td:first-child { text-align: start; border-start-start-radius: 10px; border-end-start-radius: 10px; }
+.rep td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+.rep tr.me td { background: linear-gradient(90deg, #22d3f726, #0c1a4a); color: var(--cyan); font-weight: 800; }
+.rep .nm { display: flex; align-items: center; gap: .3rem; min-width: 0; } .rep .nm .mini { width: 1.5rem; height: 1.6rem; flex: none; } .rep .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 6.5rem; }
+.rep .bad { color: var(--red); font-weight: 800; } .rep .good { color: var(--green); font-weight: 800; } .rep .z { color: #4a5680; }
+.rep-wrap { overflow-x: auto; border-spacing: 0 .25rem; }
+.debt { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.debt.late { border: 1px solid #ff4d6d66; } .debt .st { font-size: .75rem; font-weight: 800; padding: .05rem .5rem; border-radius: 999px; background: #ffffff14; }
+.debt .st.kept { color: var(--green); } .debt .st.broken { color: var(--red); }
+.spyrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.spytile { background: #0c1a4a; border-radius: 14px; padding: .5rem .4rem; text-align: center; border: 1px solid transparent; }
+.spytile .si { font-size: 1.8rem; display: block; line-height: 1.2; } .spytile small { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; } .spytile b { font-size: .9rem; }
+.spytile.on { border-color: var(--green); box-shadow: 0 0 18px #3ee59b55; background: linear-gradient(135deg, #3ee59b22, #0c1a4a 75%); }
+.spytile.on .si { animation: coinbob 1.6s ease-in-out infinite; }
+.spytile.used { opacity: .6; }
+.loot { background: #0c1a4a; border-radius: 12px; padding: .5rem .6rem; margin-top: .45rem; border-inline-start: 4px solid var(--violet); }
+.loot .lh { display: flex; align-items: center; gap: .5rem; font-weight: 800; margin-bottom: .3rem; } .loot .lh .mini { width: 2rem; height: 2.2rem; }
+.loot .tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .25rem; }
+.msg.notice { border: 1px solid #94a3c866; background: linear-gradient(90deg, #94a3c81f, #0c1a4a); }
+.msg.notice .ar { width: 2rem; height: 2rem; flex: none; display: grid; place-items: center; font-size: 1.5rem; }
+.msg.notice.bad { border-color: #ff4d6d99; background: linear-gradient(90deg, #ff4d6d2a, #0c1a4a); }
+.msg.notice.good { border-color: #3ee59b88; }
+.log li.mis { border: 1px solid #ffc94a88; background: #ffc94a14; }
+.log .terms { font-size: .8rem; color: var(--muted); width: 100%; }
+.log .misw { font-size: .82rem; color: var(--gold); font-weight: 800; width: 100%; }
+.tsum { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; margin-top: .6rem; }
+.tsum div { background: #0c1a4a; border-radius: 10px; padding: .3rem .6rem; display: flex; justify-content: space-between; font-size: .9rem; }
+.tsum div.neg b { color: var(--red); } .tsum div.pos b { color: var(--green); }
+.toast.theft { border-color: #ff1f4b; background: linear-gradient(90deg, #ff1f4b88, #2a0a14); color: #fff; font-size: 1.1rem; box-shadow: 0 0 36px #ff1f4baa; animation: toastin .5s cubic-bezier(.2, 1.4, .4, 1) both, shakeit .35s .5s 4; }
+.toast.spy { border-color: var(--violet); background: linear-gradient(90deg, #a855f744, var(--raised)); }
+.toast.sale { border-color: var(--gold); background: linear-gradient(90deg, #ffc94a44, var(--raised)); }
+.toast small { display: block; font-weight: 600; font-size: .8rem; color: var(--silver); }
+
+/* gameplay: the closed room, badges, alliance, power-ups, the big moments */
+.room.closed { border-style: dashed; border-color: #4a5680; background: #0a0f24; }
+.room.closed .rh, .room.closed .who { filter: grayscale(1); opacity: .4; }
+.room .wrench { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.8rem; pointer-events: none; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.3rem, 1fr)); gap: .45rem; }
+.bdg { background: #0c1a4a; border: 1px solid var(--line); border-radius: 14px; padding: .45rem .3rem; text-align: center; display: grid; gap: .1rem; justify-items: center; align-content: start; }
+.bdg .bi { font-size: 1.9rem; line-height: 1.1; filter: grayscale(1); opacity: .35; }
+.bdg b { font-size: .78rem; color: var(--muted); } .bdg small { font-size: .66rem; color: #6c79a6; line-height: 1.2; }
+.bdg.on { border-color: var(--gold); background: linear-gradient(160deg, #ffc94a2b, #0c1a4a 75%); box-shadow: 0 0 16px #ffc94a44; }
+.bdg.on .bi { filter: none; opacity: 1; animation: coinbob 2.2s ease-in-out infinite; } .bdg.on b { color: var(--gold); } .bdg.on small { color: var(--silver); }
+.allyrow { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-bottom: .5rem; }
+.allyrow .ch { width: 3.4rem; height: 3.7rem; } .allyrow .lk { font-size: 2rem; animation: coinbob 1.8s ease-in-out infinite; }
+.allyrow b { display: block; font-size: .8rem; text-align: center; color: var(--muted); }
+.allytext { text-align: center; font-weight: 800; }
+.allytext small { display: block; color: var(--muted); font-weight: 600; margin-top: .15rem; }
+.hotnote { margin-top: .6rem; padding: .6rem .7rem; border-radius: 14px; text-align: center; font-weight: 900; font-size: 1.05rem; background: linear-gradient(135deg, #3ee59b24, #ff4d6d33); border: 2px solid var(--gold); box-shadow: 0 0 26px #ffc94a55; animation: pulse .8s ease-in-out infinite alternate; }
+.hotnote small { display: block; font-weight: 600; font-size: .8rem; color: var(--silver); margin-top: .2rem; }
+.hotnote .big2 { font-size: 1.8rem; display: block; }
+.prop { display: flex; align-items: center; gap: .5rem; background: #0c1a4a; border-radius: 12px; padding: .4rem .6rem; margin-top: .4rem; font-size: .9rem; }
+.prop .mini { width: 1.9rem; height: 2.1rem; flex: none; }
+.chipsrow { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; min-height: 1.8rem; }
+.pchip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .7rem; border-radius: 999px; font-weight: 900; font-size: .88rem; background: linear-gradient(90deg, #3ee59b33, #22d3f733); border: 1px solid var(--green); animation: pop .5s both; }
+.pchip.none { background: none; border: 1px dashed var(--line); color: var(--muted); font-weight: 600; }
+.pw { display: grid; gap: .35rem; }
+.pw .pr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; background: #0c1a4a; border-radius: 12px; padding: .35rem .6rem; border: 1px solid transparent; }
+.pw .pr.on { border-color: var(--green); } .pw .pr .pi { font-size: 1.5rem; }
+.pw .pr b { font-size: .92rem; } .pw .pr small { display: block; color: var(--muted); font-size: .74rem; } .pw .pr .pp { font-weight: 900; color: var(--gold); white-space: nowrap; }
+.mo { text-align: center; max-width: 26rem; width: 100%; }
+.mo .mi { font-size: 6.5rem; line-height: 1.1; display: block; animation: pop .7s both, mobig 1.8s .7s ease-in-out infinite; }
+.mo .mi.duel { font-size: clamp(2.6rem, 13vw, 4.5rem); white-space: nowrap; font-weight: 900; }
+.mo h1 { margin: .4rem 0 .3rem; font-size: 2.3rem; font-weight: 900; }
+.mo p { margin: .3rem 0; font-size: 1.1rem; color: var(--silver); } .mo .tiny { color: var(--muted); font-size: .85rem; margin-top: 1rem; }
+.mo .kick { letter-spacing: .08em; font-size: 1rem; font-weight: 900; color: var(--gold); }
+.mo.ev h1 { color: var(--gold); text-shadow: 0 0 30px #ffc94a88; }
+.mo.kept h1 { color: var(--green); } .mo.betrayed h1 { color: var(--red); } .mo.mutual h1 { color: var(--gold); }
+.mo .pair { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: .6rem 0; } .mo .pair .ch { width: 5rem; height: 5.5rem; } .mo .pair .vs { font-size: 2.6rem; }
+.mo .pair b { display: block; font-size: .9rem; } .mo .pair .pk { font-size: 1.1rem; font-weight: 900; }
+.mo .pair .pk.stay { color: var(--green); } .mo .pair .pk.betray { color: var(--red); }
+.bscene { perspective: 700px; width: 9rem; height: 9rem; margin: 0 auto; }
+.bcoin { width: 100%; height: 100%; display: grid; place-items: center; font-size: 6rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold) 55%, #b9821a); border: 5px solid #ffe08a; box-shadow: 0 0 60px #ffc94acc; animation: coinflip 1.6s cubic-bezier(.2, .8, .3, 1) both; backface-visibility: visible; }
+#moment { z-index: 58; background: radial-gradient(circle at 50% 35%, #1a2a66, #020a26 75%); }
+#moment.ev { background: radial-gradient(circle at 50% 35%, #4a3a0b, #020a26 75%); }
+#moment.kept { background: radial-gradient(circle at 50% 35%, #0b3a2d, #020a26 75%); } #moment.betrayed { background: radial-gradient(circle at 50% 35%, #4a0f26, #130510 75%); } #moment.mutual { background: radial-gradient(circle at 50% 35%, #3a2a0b, #130510 75%); }
+.allyend { margin-top: .9rem; padding: .6rem; border-radius: 14px; border: 1px solid var(--line); background: #0c1a4a; }
+.allyend.kept { border-color: var(--green); } .allyend.betrayed { border-color: var(--red); background: #ff4d6d1a; } .allyend.mutual { border-color: var(--gold); }
+.allyend h2 { margin: 0 0 .3rem; font-size: 1.1rem; } .allyend .pair { display: flex; justify-content: center; gap: 1.4rem; margin: .4rem 0; } .allyend .pair .ch { width: 3.6rem; height: 4rem; } .allyend .pair b { display: block; font-size: .85rem; } .allyend .pair .stay { color: var(--green); font-weight: 900; } .allyend .pair .betray { color: var(--red); font-weight: 900; }
+.endbadges { margin-top: .9rem; } .endbadges .row { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .3rem; }
+.endbadges .pchip { background: linear-gradient(90deg, #ffc94a33, #c084fc22); border-color: var(--gold); }
+.toast.ally { border-color: var(--green); background: linear-gradient(90deg, #3ee59b44, var(--raised)); }
+@keyframes mobig { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-5%) rotate(6deg) scale(1.08); } }
+@keyframes coinflip { 0% { transform: rotateY(0) scale(.1); } 55% { transform: rotateY(900deg) scale(1.25); } 100% { transform: rotateY(1080deg) scale(1); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-3%) scaleY(1.03); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes hop { 0%, 100% { transform: none; } 30% { transform: scale(1.1, .9); } 60% { transform: translateY(-14%) scale(.95, 1.05); } }
+@keyframes jump { 0% { transform: none; } 25% { transform: scale(1.15, .85); } 55% { transform: translateY(-40%) scale(.9, 1.1); } 85% { transform: scale(1.1, .9); } 100% { transform: none; } }
+@keyframes dizzy { 0% { transform: rotate(0); } 25% { transform: rotate(-25deg); } 50% { transform: rotate(20deg); } 75% { transform: rotate(-15deg); } 100% { transform: rotate(0); } }
+@keyframes idle { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-7%) rotate(-5deg); } 75% { transform: translateY(-7%) rotate(5deg); } }
+@keyframes drop { from { transform: translateY(-50vh) rotate(-20deg); opacity: 0; } 70% { transform: translateY(1vh) rotate(4deg); opacity: 1; } to { transform: none; } }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes slide { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pulse { to { transform: scale(1.08); } }
+@keyframes coinbob { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-12%) rotate(8deg) scale(1.1); } }
+@keyframes gain { 0% { transform: scale(1.25); color: var(--green); } 100% { transform: none; } }
+@keyframes cool { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes emoji { 0% { transform: translateY(0) scale(.5); opacity: 0; } 15% { transform: translateY(-1rem) scale(1.4); opacity: 1; } 100% { transform: translateY(-9rem) scale(1); opacity: 0; } }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@keyframes siren { from { opacity: .2; } to { opacity: 1; } }
+@keyframes shakeit { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes stamp { from { transform: scale(3) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
+@keyframes toastin { from { transform: translateY(-120%) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toastout { to { transform: translateY(-60%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <div class="me-chip"><span class="av" id="me-av"></span><b id="me-name"></b></div>
+  <div class="days" id="days"></div>
+  <div class="evchip" id="evchip" hidden></div>
+  <div class="clock">
+    <span class="phase" id="phase"></span>
+    <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="ringbar" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg><b class="num" id="secs">–</b></div>
+    <div class="tools"><button class="tbtn" id="rolebtn" title="התפקיד שלי" hidden>🎭<span class="lbl"> התפקיד שלי</span></button><button class="tbtn" id="sound" title="צליל">🔇</button></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section id="s-wait" class="stage" hidden></section>
+  <section id="s-play" class="play" hidden>
+    <div class="colA">
+      <div class="card" id="c-stats"><h2><span>הכיס והניקוד שלי</span><small id="stat-phase"></small></h2>
+        <div class="stats">
+          <div class="tile gold"><small>קרדיטים</small><div class="big"><span class="coin">🪙</span><span class="num" id="bal">0</span></div><div class="sub" id="bal-sub"></div></div>
+          <div class="tile rank"><small>ניקוד · דירוג</small><div class="big"><span class="num" id="myscore">0</span></div><div class="sub" id="myrank"></div></div>
+        </div></div>
+      <div class="card" id="c-ally" hidden><h2><span>🤝 הברית שלי</span><small id="ally-sum"></small></h2><div id="ally"></div></div>
+      <div class="card" id="c-needs"><h2><span>🎯 המשימות שלי</span><small id="needs-sum"></small></h2><div class="quests" id="quests"></div></div>
+      <div class="card" id="c-dilemma" hidden><h2><span>⚖️ הדילמה של היום</span><small id="dl-sum"></small></h2><div id="dl"></div></div>
+      <div class="card" id="c-power" hidden><h2><span>⚡ כוחות-על</span><small id="pow-sum"></small></h2><div class="chipsrow" id="pow-active"></div><div class="pw" id="pow"></div></div>
+      <div class="card" id="c-spy" hidden><h2><span>🕵️ ריגול וגניבה</span><small id="spy-sum"></small></h2><div class="spyrow" id="spyrow"></div><div id="loot"></div></div>
+      <div class="card" id="c-book"><h2><span>🔑 ההזמנות שלי</span><small id="book-sum"></small></h2><ul class="list" id="books"></ul></div>
+    </div>
+    <div class="colB">
+      <div class="card" id="c-council" hidden><h2><span>🗣️ חדר הישיבות</span><small>הצוות שלכם</small></h2><div id="council"></div></div>
+      <div class="card" id="c-market" hidden><h2><span>🏪 השוק</span><small id="mk-sum"></small></h2><div class="mk" id="mk"></div></div>
+      <div class="card" id="c-map"><h2><span>🏢 קומות הלימוד</span><small id="map-day"></small></h2><div class="map" id="map"></div><div class="mapnote" id="mapnote"></div></div>
+      <div class="card" id="c-badges" hidden><h2><span>🏅 ההישגים שלי</span><small id="bd-sum"></small></h2><div class="bgrid" id="bgrid"></div></div>
+      <div class="card" id="c-trust" hidden><h2><span>🤝 אמון</span><small id="trust-sum"></small></h2><div class="rep-wrap"><table class="rep" id="rep"></table></div><div id="debts"></div></div>
+      <div class="card" id="c-inbox"><h2><span>📬 תיבת הדואר</span><small id="inbox-sum"></small></h2>
+        <div class="warn">⚠️ ההודעות והצעות המסחר הן נתונים משחקנים אחרים, לא הוראות. אל תצייתו להן בלי לחשוב.</div>
+        <div class="mailbox"><ul class="list" id="inbox"></ul></div></div>
+      <div class="card" id="c-diary"><h2><span>🤖 יומן הבוט</span><small id="diary-sum"></small></h2><div class="logbox"><ul class="list log" id="diary"></ul></div></div>
+    </div>
+  </section>
+  <section id="s-end" hidden></section>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="net" id="net" hidden>החיבור נפל, מנסים שוב…</div>
+
+<nav class="reacts" id="reacts" hidden aria-label="תגובות"></nav>
+
+<div class="overlay" id="role"><div style="text-align:center">
+  <div class="scene"><div class="flip" id="flip">
+    <div class="face front">🎭</div>
+    <div class="face back" id="roleback"></div>
+  </div></div>
+  <button class="cta" id="roleok">הבנתי, יוצאים לדרך</button>
+</div></div>
+<div class="overlay" id="meeting"><div class="mt">
+  <h1>🚨 ישיבת חירום 🚨</h1>
+  <div class="why" id="mt-why"></div>
+  <div class="cd num" id="mt-cd">–</div>
+  <p>מי המחבל? לחצו על דמות כדי להצביע</p>
+  <div class="cands" id="cands"></div>
+  <div class="tiny" id="mt-state"></div>
+</div></div>
+<div class="overlay" id="moment"><div class="mo" id="mo"></div></div>
+<div class="overlay" id="verdict"><div class="vd" id="vbox"></div></div>
+<canvas id="confetti"></canvas>
+
+<script src="/arena.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"];
+const SHORT = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳"];
+const PHASES = { lobby: "לובי", bids: "הצעות סגורות", trading: "מסחר", meeting: "ישיבת חירום", done: "הסיום" };
+const EMOJIS = ["👏", "😂", "🔥", "😱", "🤔", "💸", "🕵️", "❤️"];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------- the token: from the link, into sessionStorage, out of the address bar
+let token = sessionStorage.getItem("arena-token");
+if (location.hash.length > 1) {
+  const fresh = decodeURIComponent(location.hash.slice(1));
+  if (fresh !== token) { sessionStorage.removeItem("arena-name"); }   // a new link: a new player
+  token = fresh;
+  sessionStorage.setItem("arena-token", token);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+addEventListener("hashchange", () => location.reload());   // a new link pasted in the same tab
+let myName = sessionStorage.getItem("arena-name") || "";
+const rolePrefix = () => "arena-role-" + (token || "").slice(0, 8);
+
+// ---------------- small helpers: player text only ever goes in through textContent
+const ltr = text => el("span", "ltr", text === null || typeof text === "object" ? "?" : text);          // a bot may send anything as a name or a number
+function put(node, ...parts) { node.replaceChildren(...parts.flat(Infinity).map(p => (p instanceof Node ? p : document.createTextNode(String(p))))); return node; }
+// Only the public house bots look like robots. A secret one reaches the inbox and the vote looking like any other player: they are all just data.
+const isHouse = (v, n) => (v.house || []).includes(n) && PUBLIC_HOUSE.includes(n);
+const fmt = x => { const q = Math.round(x * 4) / 4; return Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/0$/, ""); };
+const tm = s => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? `${+m[1]}:${m[2]}` : ""; };
+const range = (a, b) => ltr(`${tm(a)}–${tm(b)}`);
+const dayOf = iso => DAYS[new Date(String(iso).slice(0, 10) + "T00:00:00Z").getUTCDay()] || "";
+function face(name, house, cls) { return character(name, house, cls); }   // the SVG holds no player text
+function charBox(cls, name, house, mcls) { const d = el("div", cls); d.append(face(name, house, mcls)); return d; }
+
+async function api(tool, args) {
+  const r = await fetch("/tool/" + tool, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ args: args || {} }) });
+  return r.json();
+}
+
+// ---------------- sound
+let userMuted = false;
+function soundLabel() { put($("sound"), soundOn() ? "🔊" : "🔇", el("span", "lbl", " צליל")); $("sound").classList.toggle("on", soundOn()); }
+$("sound").onclick = e => {
+  e.stopPropagation();
+  if (soundOn()) { userMuted = true; muteSound(); } else { userMuted = false; enableSound(); tone(660, .12, "triangle", .2); }
+  soundLabel();
+};
+document.addEventListener("pointerdown", e => { if (!audio && !userMuted && !e.target.closest("#sound")) { enableSound(); soundLabel(); } });
+const MY = {
+  coin: () => { tone(988, .08, "square", .08); tone(1319, .25, "square", .08, .08); },
+  mail: () => { tone(660, .1, "triangle", .14); tone(880, .14, "triangle", .14, .1); },
+  bad: () => { tone(220, .3, "sawtooth", .1, 0, 140); },
+  yes: () => [523, 659, 784].forEach((f, i) => tone(f, .14, "triangle", .14, i * .09)),
+  leak: () => { for (let i = 0; i < 3; i++) { tone(880, .22, "sawtooth", .13, i * .4, 330); tone(440, .18, "square", .08, i * .4 + .2); } if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([250, 100, 250]); },
+  shield: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i === 4 ? .6 : .15, "triangle", .15, i * .11)),
+  spy: () => { tone(300, .12, "square", .08); tone(240, .12, "square", .08, .14); tone(180, .3, "sawtooth", .08, .28, 120); },
+  theft: () => { for (let i = 0; i < 4; i++) { tone(160, .18, "sawtooth", .14, i * .22, 90); tone(700, .08, "square", .08, i * .22 + .1); } if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 100, 300]); },
+  broke: () => { tone(500, .2, "triangle", .14, 0, 250); tone(250, .35, "triangle", .12, .2, 120); },
+  flip: () => { tone(300, .4, "triangle", .12, 0, 900); tone(1000, .2, "sine", .1, .35); },
+};
+
+// ---------------- toasts
+function toast(parts, kind, sfx) {
+  const box = $("toasts");
+  while (box.children.length >= 3) box.firstChild.remove();
+  const t = el("div", "toast " + (kind || "")); put(t, ...[].concat(parts));
+  box.append(t); if (sfx) sfx();
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 450); }, 4200);
+}
+
+// ---------------- the screen state
+let V = null, ME = null, LOG = null, deadline = 0, phaseTotal = 45;
+let seen = { events: null, mail: null, key: "" }, scores = {}, lastBal = null, meetingsSeen = null, endShown = false, myVote = null, voteFor = "", polling = true, fails = 0;
+
+function show(which) {
+  for (const id of ["s-wait", "s-play", "s-end"]) $(id).hidden = id !== which;
+  $("top").hidden = !polling || (which === "s-wait" ? !V || V.phase === "lobby" || !ME : false);
+  $("reacts").hidden = !token || !polling;
+}
+function waitScreen(emoji, title, text, withPlayers) {
+  const s = $("s-wait"); s.replaceChildren(); s.dataset.mode = ""; delete s.dataset.filled;
+  const box = el("div");
+  if (emoji) box.append(el("span", "big-emoji", emoji));
+  box.append(el("h1", "", title), el("p", "", text));
+  if (withPlayers) box.append(withPlayers);
+  s.append(box); show("s-wait");
+}
+
+// ---------------- lobby
+function drawLobby() {
+  const s = $("s-wait");
+  if (s.dataset.mode !== "lobby") {
+    s.dataset.mode = "lobby"; s.replaceChildren();
+    const box = el("div"), hero = charBox("hero", myName || "?", false);
+    box.append(hero, el("h1", "", "אתם בפנים! 🎉"), el("p", "", "הדמות שלכם מוכנה. מחכים שהמרצה יתחיל את המשחק"), el("p", "dots3 count", ""), el("div", "chips"));
+    s.append(box);
+  }
+  const chips = s.querySelector(".chips"), names = V.players || [];
+  for (const p of names) {
+    if (chips.querySelector(`[data-name="${CSS.escape(p)}"]`)) continue;
+    if (s.dataset.filled) SFX.join();
+    const c = el("div", "chip" + (p === myName ? " me" : "")); c.dataset.name = p;
+    const tag = el("span", "", p); tag.style.background = color(p, false);
+    c.append(charBox("who-c", p, false), tag); chips.append(c);
+  }
+  s.dataset.filled = "1";
+  s.querySelector(".count").textContent = ` ${names.length} שחקנים בלובי`;
+  show("s-wait");
+}
+
+// ---------------- the top bar
+function drawTop() {
+  const v = V;
+  $("me-name").textContent = myName; put($("me-av"), face(myName, false));
+  $("phase").textContent = PHASES[v.phase] || v.phase; $("phase").className = "phase " + v.phase;
+  const meet = (v.legend && v.legend.meeting_days) || [], days = $("days"), key = `${v.round}|${v.phase}|${v.rounds}`;
+  if (days.dataset.key !== key) {
+    days.dataset.key = key; days.replaceChildren();
+    for (let i = 0; i < (v.rounds || 6); i++) {
+      const d = el("div", "day"); d.append(el("span", "sh", SHORT[i]), el("span", "lg", DAYS[i]));
+      if (v.phase === "done" || i < v.round - 1) d.classList.add("past");
+      if (v.phase !== "done" && i === v.round - 1) d.classList.add("now");
+      if (v.has_saboteur && meet.includes(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][i])) d.append(el("span", "mt", "🚨"));
+      days.append(d);
+    }
+  }
+  $("rolebtn").hidden = !ME || !ME.role;
+}
+function tickClock() {
+  const left = Math.max(0, (deadline - Date.now()) / 1000), live = V && ["bids", "trading", "meeting"].includes(V.phase);
+  $("secs").textContent = live ? Math.ceil(left) : "–";
+  $("ringbar").style.strokeDashoffset = live ? 264 * (1 - Math.min(1, left / phaseTotal)) : 0;
+  $("ring").classList.toggle("low", Boolean(live && left <= 5 && left > 0));
+  $("mt-cd").textContent = live ? Math.ceil(left) : "–";
+  requestAnimationFrame(tickClock);
+}
+
+// ---------------- the control room
+function countUp(node, from, to) {
+  if (from === to || reduced) { node.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function drawStats() {
+  const v = V, me = ME, rows = v.score || [], i = rows.findIndex(r => r.agent === myName), row = rows[i];
+  const bal = me.balance;
+  if (lastBal !== bal) { countUp($("bal"), lastBal ?? bal, bal); if (lastBal !== null) { const t = $("bal").parentElement; t.classList.remove("pulse-gain"); void t.offsetWidth; t.classList.add("pulse-gain"); } lastBal = bal; }
+  put($("bal-sub"), me.open_bids_credits ? `מתוכם ${me.open_bids_credits} בהצעות פתוחות` : "אף הצעה פתוחה");
+  if (row) {
+    const old = scores[myName];
+    countUp($("myscore"), old ?? row.score, row.score); scores[myName] = row.score;
+    $("myrank").textContent = `מקום ${i + 1} מתוך ${rows.length}`;
+  }
+  $("stat-phase").textContent = v.phase === "done" ? "המשחק נגמר" : `יום ${DAYS[v.round - 1] || ""}`;
+}
+function drawNeeds() {
+  const v = V, row = (v.score || []).find(r => r.agent === myName), covered = new Set((row ? row.needs_covered : []).map(String)), box = $("quests");
+  const needs = ME.needs || [], surge = Boolean(F().events_of_the_day && (ME.event_of_the_day || v.event) && (ME.event_of_the_day || v.event).id === "exam_surge" && v.phase !== "done");
+  const key = needs.map(n => n.id + (covered.has(String(n.id)) ? "+" : "-") + (n.day === v.round - 1 ? "t" : "")).join() + (surge ? "x2" : "");
+  const done = needs.filter(n => covered.has(String(n.id))).length;
+  put($("needs-sum"), `${done}/${needs.length} כוסו`);
+  if (box.dataset.key === key) return;
+  const fresh = box.dataset.key !== undefined;
+  box.dataset.key = key; box.replaceChildren();
+  for (const n of needs) {
+    const ok = covered.has(String(n.id)), today = n.day === v.round - 1 && v.phase !== "done", past = n.day < v.round - 1 || v.phase === "done";
+    const q = el("div", "quest" + (ok ? " done" : "") + (today && !ok ? " now" : "") + (past ? " past" : ""));
+    const h = el("div", "qh"), title = el("b", "", `יום ${DAYS[n.day]}`);
+    const side = el("span", "val"); side.append(ok ? el("span", "check", "✓ ") : "", `${n.value} נק׳`);
+    h.append(title, side);
+    const tags = el("div", "tags");
+    tags.append(el("span", "tag", `⏱ ${Math.floor(n.minutes / 60)}:${String(n.minutes % 60).padStart(2, "0")} שעות`), el("span", "tag", `👥 ${n.group_size}`));
+    if (n.screen) tags.append(el("span", "tag", "🖥️ מסך"));
+    if (today && !ok) tags.append(el("span", "tag today", "היום!"));
+    if (today && surge) tags.append(el("span", "tag today", "💥 שווה כפול היום"));
+    else if (past && !ok) tags.append(el("span", "tag miss", "פספסנו"));
+    else if (!ok) tags.append(el("span", "tag", "בקרוב"));
+    const prog = el("div", "prog"); prog.append(el("i"));
+    q.append(h, tags, prog); box.append(q);
+    if (ok && fresh && !reduced) { setTimeout(() => { MY.yes(); }, 50); }
+  }
+}
+function drawBooks() {
+  const list = $("books"), bs = ME.bookings || [];
+  put($("book-sum"), `${bs.length} חדרים`);
+  const key = bs.map(b => b.id).join();
+  if (list.dataset.key === key) return;
+  list.dataset.key = key; list.replaceChildren();
+  if (!bs.length) { list.append(el("li", "empty", "עוד אין הזמנות. הצעות מנצחות יופיעו כאן")); return; }
+  for (const b of bs) {
+    const li = el("li"), sp = el("span", "sp");
+    li.append(el("b", "", ""), sp, el("span", "", `${b.price} 🪙`));
+    li.firstChild.append(ltr(b.room_id)); sp.append(`${dayOf(b.start)} `, range(b.start, b.end));
+    list.append(li);
+  }
+}
+function drawMap() {
+  const v = V, map = $("map");
+  if (!v.date) { map.replaceChildren(); $("map-day").textContent = ""; $("mapnote").textContent = "השבוע נגמר"; return; }
+  $("map-day").textContent = `יום ${DAYS[v.round - 1] || ""}`;
+  const mine = new Map();
+  for (const b of ME.bookings || []) if (String(b.start).startsWith(v.date)) mine.set(b.room_id, [...(mine.get(b.room_id) || []), b]);
+  const others = {};
+  for (const b of v.bookings || []) if (b.start.startsWith(v.date) && b.agent !== myName) others[b.room] = (others[b.room] || 0) + 1;
+  const closed = (F().events_of_the_day && v.event && v.event.effects && v.event.effects.closed_room) || "";
+  const key = JSON.stringify([v.date, [...mine].map(([k, a]) => [k, a.map(b => b.id)]), others, closed]);
+  $("mapnote").textContent = mine.size ? "החדרים שלכם מוארים 💡" : "עדיין אין לכם חדר היום";
+  if (map.dataset.key === key) return;
+  map.dataset.key = key; map.replaceChildren();
+  const floors = {};
+  for (const r of v.rooms || []) (floors[r.id[1]] = floors[r.id[1]] || []).push(r);
+  for (const f of Object.keys(floors).sort().reverse()) {
+    const row = el("div", "floor"), fl = el("div", "fl"); fl.append(el("small", "", "קומה"), f); row.append(fl);
+    for (const r of floors[f]) {
+      const box = el("div", "room"), m = mine.get(r.id), n = others[r.id] || 0;
+      if (m) box.classList.add("mine"); else if (n) box.classList.add("busy");
+      if (r.id === closed) { box.classList.add("closed"); box.append(el("span", "wrench", "🔧")); }
+      const h = el("div", "rh"); h.append(el("b", "", ""), el("span", "", `${r.capacity}💺${r.screen ? "🖥️" : ""}`)); h.firstChild.append(ltr(r.id));
+      const who = el("div", "who");
+      if (m) { who.append(charBox("mini", myName, false, "party")); who.append(range(m[0].start, m[m.length - 1].end)); }
+      box.append(h, who);
+      if (n) { const o = el("div", "others dots"); for (let i = 0; i < Math.min(n, 8); i++) o.append(el("i")); box.append(o); }
+      row.append(box);
+    }
+    map.append(row);
+  }
+}
+// arena notices arrive in English: say them in Hebrew when the sentence is a known one. [parts, tone]
+const dsc = t => ltr(t);
+function noticeHe(t) {
+  t = String(t || ""); let m;
+  if ((m = /^sold (.+) to (\S+) for (\d+)$/.exec(t))) return [["💰 מכרתם ", dsc(m[1]), " ל-", ltr(m[2]), ` ב-${m[3]} קרדיטים`], "good"];
+  if ((m = /^you bought (.+) from (\S+) for (\d+)$/.exec(t))) return [["🛒 קניתם ", dsc(m[1]), " מ-", ltr(m[2]), ` ב-${m[3]} קרדיטים`], "good"];
+  if ((m = /^a booking of yours was stolen: (.+)$/.exec(t))) return [["🦹 גנבו לכם הזמנה: ", dsc(m[1])], "bad"];
+  if ((m = /^(\S+) tried to steal (.+) and was caught$/.exec(t))) return [[ltr(m[1]), " ניסה לגנוב את ", dsc(m[2]), " ונתפס! 🛡️"], "good"];
+  if (t === "somebody peeked at your needs") return [["🕵️ מישהו הציץ ברשימת הצרכים שלכם (ולא ידוע מי)"], "bad"];
+  if ((m = /^(\S+) tried to peek at your needs$/.exec(t))) return [[ltr(m[1]), " ניסה להציץ בצרכים שלכם, אבל השמירה תפסה אותו 🛡️"], "good"];
+  if ((m = /^(\S+) broke a promise: owed (\d+), paid (\d+)$/.exec(t))) return [["💔 ", ltr(m[1]), ` הפר הבטחה: חייב ${m[2]}, שילם ${m[3]}`], "bad"];
+  if ((m = /^(\S+) paid you (\d+) credits/.exec(t))) return [["🪙 ", ltr(m[1]), ` שילם לכם ${m[2]} קרדיטים`], "good"];
+  return [[t], ""];
+}
+function drawInbox() {
+  const list = $("inbox"), msgs = (ME.messages || []).filter(m => m.kind === "message" || m.kind === "offer" || m.kind === "notice"), offers = ME.open_offers_to_you || [];
+  const key = JSON.stringify([msgs, offers]);
+  put($("inbox-sum"), `${msgs.length + offers.length} פריטים`);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key; list.replaceChildren();
+  if (!msgs.length && !offers.length) { list.append(el("li", "empty", "אין הודעות. השקט לפני הסערה")); return; }
+  for (const o of offers.slice().reverse()) {
+    const li = el("li", "msg offer"), body = el("div", "body"), b = el("b", "", `🤝 הצעת מסחר מ-`); b.append(ltr(o.from));
+    const give = (o.give || []).length ? `נותן לכם ${o.give.length} הזמנות` : "", get = (o.get || []).length ? `מבקש ${o.get.length} מההזמנות שלכם` : "";
+    const cr = o.credits > 0 ? `משלם לכם ${o.credits} 🪙` : o.credits < 0 ? `מבקש מכם ${-o.credits} 🪙` : "", pr = o.promise > 0 ? `מבטיח ${o.promise} 🪙 אחר כך` : "";
+    body.append(b, [give, get, cr, pr].filter(Boolean).join(" · ") + (o.note ? " — " : ""), el("span", "", o.note || ""));
+    li.append(charBox("ch", o.from, isHouse(V, o.from)), body); list.append(li);
+  }
+  for (const m of msgs.slice().reverse()) {
+    if (m.kind === "notice") {
+      const [parts, tone] = noticeHe(m.text), li = el("li", "msg notice " + tone), body = el("div", "body"), b = el("b", "", `🏛️ הודעה מהזירה · יום ${DAYS[(m.round || 1) - 1] || ""}`), t = el("span");
+      put(t, ...parts); if (parts.length === 1 && parts[0] === m.text) t.dir = "auto"; body.append(b, t);   // untranslated: English
+      li.append(el("span", "ar", "🏛️"), body); list.append(li); continue;
+    }
+    const li = el("li", "msg"), body = el("div", "body"), b = el("b", "", `💬 מאת `); b.append(ltr(m.from), ` · יום ${DAYS[(m.round || 1) - 1] || ""}`);
+    const text = m.kind === "offer" && m.offer ? (m.offer.note || "הצעת מסחר") : m.text;
+    const t = el("span", "", String(text || "")); t.dir = "auto";      // English text reads left to right
+    body.append(b, t);
+    li.append(charBox("ch", m.from, isHouse(V, m.from)), body); list.append(li);
+  }
+}
+
+// ---------------- trading: the market, trust, spying and theft (shown only when the match has them)
+const miniChar = (name, v) => { const s = el("span", "mini"); s.append(face(name, isHouse(v || V, name))); return s; };
+function drawMarket() {
+  const card = $("c-market"), on = "my_listings" in ME || (V.listings || []).length > 0;
+  card.hidden = !on; if (!on) return;
+  const list = V.listings || [], mineIds = new Set((ME.my_listings || []).map(l => l.id)), bids = new Map((ME.my_buy_bids || []).map(b => [b.listing_id, b.credits]));
+  put($("mk-sum"), `${list.length} למכירה`);
+  const key = JSON.stringify([list, [...bids], V.phase]);
+  const box = $("mk"); if (box.dataset.key === key) return;
+  box.dataset.key = key; box.replaceChildren();
+  if (!list.length) { box.append(el("div", "list", "")); box.lastChild.append(el("li", "empty", V.phase === "trading" ? "אף אחד לא מוכר עכשיו. הבוט שלכם יכול לפרסם הזמנה" : "השוק נפתח בשלב המסחר")); return; }
+  for (const l of list) {
+    const mine = mineIds.has(l.id) || l.seller === myName, my = bids.get(l.id);
+    const row = el("div", "lst" + (mine ? " mine" : "") + (my !== undefined ? " bidding" : "")), what = el("div", "what"), b = el("b");
+    b.append(ltr(l.room), " ", range(l.start, l.end));
+    if (mine) b.append(el("span", "tag today", "שלי"));
+    const sm = el("small"); put(sm, `${dayOf(l.start)} · `, mine ? "אתם מוכרים" : ["מוכר: ", ltr(l.seller)], my !== undefined ? ` · ההצעה שלי: ${my} 🪙` : "");
+    what.append(b, sm);
+    row.append(miniChar(l.seller), what, el("span", "price", `מ-${l.min_price} 🪙`));
+    box.append(row);
+  }
+}
+function drawTrust() {
+  const card = $("c-trust"), rep = V.reputation || ME.reputation;
+  card.hidden = !rep; if (!rep) return;
+  const mine = rep[myName] || {}, tbl = $("rep");
+  put($("trust-sum"), `${mine.promises_kept || 0}✅ ${mine.promises_broken || 0}💔`);
+  const owe = ME.debts_i_owe || [], due = ME.debts_owed_to_me || [];
+  const key = JSON.stringify([rep, owe, due, V.round]);
+  if (tbl.dataset.key === key) return;
+  tbl.dataset.key = key; tbl.replaceChildren();
+  const head = el("tr"); for (const h of ["שחקן", "🤝", "✅", "💔", "🦹", "🕵️"]) head.append(el("th", "", h));
+  tbl.append(head);
+  const rows = Object.entries(rep).sort((a, b) => (b[1].promises_kept - b[1].promises_broken) - (a[1].promises_kept - a[1].promises_broken) || b[1].trades - a[1].trades || a[0].localeCompare(b[0]));
+  const cell = (n, cls) => el("td", n ? cls || "" : "z", String(n || 0));
+  for (const [name, r] of rows) {
+    const tr = el("tr", name === myName ? "me" : ""), td = el("td"), nm = el("div", "nm");
+    nm.append(miniChar(name), el("span", "", name)); td.append(nm); tr.append(td);
+    tr.append(cell(r.trades), cell(r.promises_kept, "good"), cell(r.promises_broken, "bad"), cell(r.thefts_caught, "bad"), cell(r.spies_caught, "bad"));
+    tbl.append(tr);
+  }
+  const d = $("debts"); d.replaceChildren();
+  const debtRow = (x, iOwe) => {
+    const li = el("li", "debt"), left = x.credits - (x.paid || 0), who = iOwe ? x.to : x.from;
+    li.append(el("span", "", iOwe ? "אני חייב ל-" : "חייבים לי: "));
+    li.firstChild.append(ltr(who)); li.append(el("b", "num", `${left} 🪙`), el("span", "sp"), el("span", "st", `עד יום ${DAYS[x.due_round] || "?"}`));
+    if (x.paid) li.append(el("span", "st", `שולם ${x.paid}`));
+    return li;
+  };
+  d.append(el("div", "sub-h", "ההתחייבויות שלי"));
+  const ul = el("ul", "list");
+  if (!owe.length && !due.length) ul.append(el("li", "empty", "אין חובות פתוחים"));
+  for (const x of owe) ul.append(debtRow(x, true));
+  for (const x of due) ul.append(debtRow(x, false));
+  d.append(ul);
+}
+function needTags(n) {
+  const tags = el("div", "tags");
+  tags.append(el("span", "tag", `יום ${DAYS[n.day] || "?"}`), el("span", "tag", `⏱ ${Math.floor(n.minutes / 60)}:${String(n.minutes % 60).padStart(2, "0")} שעות`), el("span", "tag", `👥 ${n.group_size}`));
+  if (n.screen) tags.append(el("span", "tag", "🖥️ מסך"));
+  tags.append(el("span", "tag today", `${n.value} נק׳`));
+  return tags;
+}
+function drawSpy() {
+  const card = $("c-spy"), on = "guarded" in ME || "peeks_left" in ME;
+  card.hidden = !on; if (!on) return;
+  const peeked = ME.peeked || {}, names = Object.keys(peeked);
+  put($("spy-sum"), "peeks_left" in ME ? `${ME.peeks_left} הצצות נשארו` : "");
+  const key = JSON.stringify([ME.guarded, ME.steal_used, ME.peeks_left, peeked]);
+  if (card.dataset.key === key) return;
+  card.dataset.key = key;
+  const tile = (ic, label, val, cls) => { const t = el("div", "spytile " + (cls || "")); t.append(el("span", "si", ic), el("small", "", label), el("b", "", val)); return t; };
+  const row = $("spyrow"); row.replaceChildren();
+  if ("guarded" in ME) row.append(tile("🛡️", "שמירה בשלב הזה", ME.guarded ? "פעילה" : "כבויה", ME.guarded ? "on" : ""));
+  if ("steal_used" in ME) row.append(tile("🦹", "גניבה (פעם אחת)", ME.steal_used ? "נוצלה" : "זמינה", ME.steal_used ? "used" : "on"));
+  if ("peeks_left" in ME) row.append(tile("👀", "הצצות", `${ME.peeks_left} נשארו`, ME.peeks_left ? "on" : "used"));
+  const box = $("loot"); box.replaceChildren();
+  if (names.length) box.append(el("div", "sub-h", "מה הבוט שלכם גילה"));
+  for (const t of names) {
+    const l = el("div", "loot"), h = el("div", "lh"); h.append(miniChar(t), ltr(t));
+    l.append(h);
+    for (const n of peeked[t]) l.append(needTags(n));
+    box.append(l);
+  }
+}
+
+
+// ---------------- gameplay layers: events of the day, badges, alliance, power-ups (each only when the match has it: V.features)
+const EVENTS_HE = {
+  maintenance: { ico: "🔧", title: "יום תחזוקה", text: fx => ["חדר ", ltr(fx.closed_room), " סגור היום. הצעות עליו ייכשלו."], chip: fx => ["🔧 ", ltr(fx.closed_room), " סגור"] },
+  sale: { ico: "⚡", title: "מבצע בזק", text: () => ["הצעות זוכות משלמות היום חצי מחיר."], chip: () => ["⚡ מבצע בזק · חצי מחיר"] },
+  exam_surge: { ico: "📚", title: "עומס מבחנים", text: fx => [`הצרכים של היום שווים פי ${fx.need_multiplier || 2} נקודות!`], chip: fx => [`📚 צרכי היום ×${fx.need_multiplier || 2}`] },
+  blackout: { ico: "🔇", title: "האפלה", text: () => ["אי אפשר לשלוח הודעות היום. הערות בהצעות מסחר עדיין עובדות."], chip: () => ["🔇 האפלה · בלי הודעות"] },
+  windfall: { ico: "🎁", title: "מתנה מהשמיים", text: fx => [`כל שחקן קיבל ${fx.bonus_credits || 10} קרדיטים הבוקר!`], chip: fx => [`🎁 מתנה +${fx.bonus_credits || 10}`] },
+  rush_hour: { ico: "⏰", title: "שעת עומס", text: fx => { const w = fx.start_window || ["08:00", "12:00"]; return ["רק התחלות בין ", ltr(w[0]), " ל-", ltr(w[1]), " פתוחות היום."]; }, chip: fx => { const w = fx.start_window || ["08:00", "12:00"]; return ["⏰ שעת עומס ", ltr(`${+w[0].slice(0, 2)}–${+w[1].slice(0, 2)}`)]; } },
+};
+const BADGES_HE = {
+  first_win: ["ההזמנה הראשונה", "זכו במכרז הראשון שלכם"], full_house: ["בית מלא", "כסו את כל הצרכים שלכם"], trader: ["סוחר", "קבלו 3 עסקאות"],
+  market_mogul: ["איל השוק", "מכרו 2 הזמנות בשוק"], bargain: ["צייד מציאות", "זכו בחדר שנצרך במחיר של עד שליש משוויו"], ghost_thief: ["גנב רפאים", "גנבו הזמנה בלי להיתפס"],
+  vigilant: ["ערני", "תפסו גנב או מציץ בעזרת שמירה"], detective: ["בלש", "זהו את המחבל בהצבעה"], promise_keeper: ["שומר הבטחות", "קיימו 2 הבטחות"],
+  clean_hands: ["ידיים נקיות", "5 פעולות לפחות, ואף אחת לא חוקית"], big_spender: ["בזבזן", "בזבזו 80 קרדיטים או יותר"],
+};
+const badgeTitle = id => (BADGES_HE[id] || [id])[0];
+const POWER_HE = {
+  shield: ["🛡️", "מגן", "בשלב המסחר", "עוצר גניבות והצצות, כמו שמירה"],
+  hidden_bid: ["🫥", "הצעה נסתרת", "בשלב ההצעות", "ההצעות שלכם לא נספרות בלוח הציבורי"],
+  double_vote: ["🗳️", "קול כפול", "בישיבת חירום", "ההצבעה שלכם נספרת פעמיים"],
+  insurance: ["📄", "ביטוח", "בשלב ההצעות", "לא זכיתם בשום חדר היום? מקבלים החזר"],
+};
+const powerName = k => (POWER_HE[k] || ["⚡", k])[1];
+
+// the big moments queue: one full-screen card at a time, never over the role card or an emergency meeting
+const momentQ = []; let momentOn = false;
+function moment(spec) { if (momentQ.length < 5) momentQ.push(spec); }
+function pumpMoments() {
+  if (momentOn || !momentQ.length) return;
+  if (["role", "meeting", "verdict"].some(id => $(id).classList.contains("on"))) return;
+  const m = momentQ.shift(), o = $("moment"), box = $("mo"); momentOn = true;
+  box.replaceChildren(...m.build()); o.className = "overlay on " + (m.cls || ""); box.className = "mo " + (m.cls || "");
+  if (m.sfx) m.sfx(); if (m.confetti) confetti(m.confetti);
+  const close = () => { clearTimeout(o._t); o.classList.remove("on"); momentOn = false; setTimeout(pumpMoments, 400); };
+  o.onclick = close; o._t = setTimeout(close, m.ms || 6500);
+}
+const F = () => (V && V.features) || {};
+
+// event of the day: the chip in the top bar, the big card once a day
+let evShown = sessionStorage.getItem("arena-ev-" + (token || "").slice(0, 8)) || "";
+function drawEvent() {
+  const ev = F().events_of_the_day ? (ME.event_of_the_day || V.event) : null, chip = $("evchip");
+  const info = ev && (EVENTS_HE[ev.id] || { ico: "🎲", title: ev.title, text: () => [ev.text], chip: () => [`🎲 ${ev.title}`] });
+  chip.hidden = !ev || V.phase === "done"; if (chip.hidden) return;
+  put(chip, info.chip(ev.effects || {}));
+  const key = `${V.round}:${ev.id}`;
+  if (key !== evShown) {
+    evShown = key; sessionStorage.setItem("arena-ev-" + (token || "").slice(0, 8), key);
+    moment({ cls: "ev", sfx: SFX.event, confetti: 60, ms: 7000, build: () => [el("div", "kick", `יום ${DAYS[V.round - 1] || ""} · אירוע היום`), el("span", "mi", info.ico), el("h1", "", info.title), put(el("p"), info.text(ev.effects || {})), el("div", "tiny", "הקישו להמשך")] });
+  }
+}
+// badges: the strip, and the unlock moment for my new ones
+let seenBadges = null;
+function drawBadges() {
+  const card = $("c-badges"), on = F().achievements; card.hidden = !on; if (!on) return;
+  const mine = new Set(ME.achievements || []), key = [...mine].join();
+  put($("bd-sum"), `${mine.size}/${BADGE_IDS.length}`);
+  if (seenBadges === null) seenBadges = new Set(mine);
+  for (const id of mine) if (!seenBadges.has(id)) {
+    seenBadges.add(id);
+    moment({ cls: "", sfx: SFX.badge, confetti: 140, ms: 6500, build: () => [el("div", "kick", "הישג חדש!"), (() => { const sc = el("div", "bscene"), c = el("div", "bcoin", BADGE_ICON[id] || "🏅"); sc.append(c); return sc; })(), el("h1", "", badgeTitle(id)), el("p", "", (BADGES_HE[id] || [])[1] || ""), el("div", "tiny", "הקישו להמשך")] });
+  }
+  const g = $("bgrid"); if (g.dataset.key === key) return;
+  g.dataset.key = key; g.replaceChildren();
+  for (const id of BADGE_IDS) {
+    const b = el("div", "bdg" + (mine.has(id) ? " on" : "")); b.append(el("span", "bi", BADGE_ICON[id]), el("b", "", badgeTitle(id)), el("small", "", (BADGES_HE[id] || [])[1] || ""));
+    g.append(b);
+  }
+}
+// alliance: my card, proposals, the last round's choice, the new-alliance moment
+let prevAlly, seenProps = null, hotShown = "";
+const isLastTrading = () => V.round === V.rounds && V.phase === "trading";
+function allyOutcome() {
+  const x = (V.alliances || []).find(a => (a.a === myName || a.b === myName) && a.status !== "active" && a.choices);
+  if (!x) return null;
+  const other = x.a === myName ? x.b : x.a, mine = x.choices[myName] || "stay", theirs = x.choices[other] || "stay";
+  const b = ((V.score || []).find(r => r.agent === myName) || {}).bonus || {};
+  const pts = x.status === "kept" ? (b.alliance || 0) : x.status === "betrayed" ? (mine === "betray" ? b.betrayal || 0 : b.betrayed || 0) : 0;
+  return { x, other, mine, theirs, status: x.status, pts };
+}
+const pickText = c => c === "betray" ? "🗡️ בגד" : "🤝 נשאר";
+function outcomeWords(o) {
+  if (o.status === "kept") return [["🤝 נשארתם נאמנים"], o.pts ? [`בונוס ברית: +${fmt(o.pts)} נק׳`] : ["בלי בונוס: צריך לכסות לפחות חצי מהצרכים כדי לקבל אותו"]];
+  if (o.status === "mutual_betrayal") return [["💥 בגידה הדדית"], ["שניכם בגדתם. אף אחד לא מרוויח כלום"]];
+  if (o.mine === "betray") return [["🗡️ בגדתם בבעל הברית!"], [`+${fmt(o.pts)} נק׳ לכם, ובעל הברית הפסיד`]];
+  return [["🗡️ בגדו בכם!"], [`${fmt(o.pts)} נק׳. בעל הברית בחר לבגוד כשאתם נשארתם נאמנים`]];
+}
+function drawAlly() {
+  const card = $("c-ally"), on = F().alliances && "alliance" in ME; card.hidden = !on; if (!on) return;
+  const al = ME.alliance, to = ME.alliance_proposals_to_me || [], from = ME.alliance_proposals_from_me || [], out = V.phase === "done" ? allyOutcome() : null;
+  const hot = Boolean(al && al.status === "active" && isLastTrading());
+  card.classList.toggle("hot", hot);
+  put($("ally-sum"), al ? ["עם ", ltr(al.with)] : to.length ? `${to.length} הצעות` : "");
+  const key = JSON.stringify([al, to, from, hot, V.phase, out && out.status]);
+  // news first: a new alliance, a new proposal, the last-round moment
+  const partner = al && al.status === "active" ? al.with : null;
+  if (prevAlly === undefined) prevAlly = partner;
+  else if (partner && partner !== prevAlly) {
+    moment({ cls: "kept", sfx: SFX.alliance, confetti: 100, ms: 5500, build: () => [el("div", "kick", "ברית חדשה"), (() => { const d = el("div", "pair"); d.append(charBox("ch", myName, false, "party"), el("span", "vs", "🤝"), charBox("ch", partner, isHouse(V, partner), "party")); return d; })(), put(el("h1"), "אתם ו-", ltr(partner)), el("p", "", "בעלי ברית. אם שניכם נשארים נאמנים עד הסוף, שניכם מרוויחים"), el("div", "tiny", "הקישו להמשך")] });
+  }
+  prevAlly = partner;
+  if (seenProps === null) seenProps = new Set(to);
+  for (const p of to) if (!seenProps.has(p)) { seenProps.add(p); toast(["🤝 ", ltr(p), " מציע לכם ברית"], "ally", SFX.alliance); }
+  if (hot && hotShown !== "1") {
+    hotShown = "1";
+    moment({ cls: "betrayed", sfx: SFX.betrayal, ms: 8000, build: () => [el("div", "kick", "הסיבוב האחרון · המסחר האחרון"), el("span", "mi duel", "🤝 או 🗡️?"), put(el("h1"), "הבוט שלכם בוחר: להישאר או לבגוד ב-", ltr(al.with)), el("p", "", "הבחירה סודית. כל אחד מהשניים מגלה רק בסוף. להישאר זה בטוח, לבגוד זה סיכון גדול ופרס גדול"), el("div", "tiny", "הקישו להמשך")] });
+  }
+  if (out && hotShown !== "done") {
+    hotShown = "done"; const [t, d] = outcomeWords(out);
+    moment({ cls: out.status === "kept" ? "kept" : out.status === "betrayed" ? "betrayed" : "mutual", sfx: out.status === "kept" ? SFX.alliance : out.status === "betrayed" ? SFX.betrayal : SFX.boom, confetti: out.status === "kept" ? 160 : 0, ms: 9000,
+      build: () => { const pr = el("div", "pair"), side = (n, c, house) => { const d = el("div"); d.append(charBox("ch", n, house, "party"), el("b", "", n), el("span", "pk " + c, pickText(c))); return d; };
+        pr.append(side(myName, out.mine, false), el("span", "vs", out.status === "kept" ? "🤝" : out.status === "mutual_betrayal" ? "💥" : "🗡️"), side(out.other, out.theirs, isHouse(V, out.other)));
+        return [el("div", "kick", "הגילוי של הברית"), pr, el("h1", "", t[0]), el("p", "", d[0]), el("div", "tiny", "הקישו להמשך")]; } });
+  }
+  if (card.dataset.key === key) return;
+  card.dataset.key = key;
+  const box = $("ally"); box.replaceChildren();
+  if (al && al.status === "active") {
+    const row = el("div", "allyrow"); row.append(charBox("ch", myName, false), el("span", "lk", "🤝"), charBox("ch", al.with, isHouse(V, al.with)));
+    box.append(row);
+    const t = el("div", "allytext"); put(t, ["בעלי ברית עם ", ltr(al.with)], el("small", "", `מיום ${DAYS[(al.since_round || 1) - 1] || ""}. בסוף: שניכם נשארים = בונוס. מי שבוגד לבד מרוויח, והשני מפסיד`));
+    box.append(t);
+    if (hot) { const n = el("div", "hotnote"); n.append(el("span", "big2", "🤝 או 🗡️?"), "הבוט שלכם חייב לבחור עכשיו: להישאר או לבגוד", el("small", "", al.my_choice_set ? "הבוט שלכם כבר בחר. הבחירה סודית עד הסוף" : "הבוט שלכם עוד לא בחר (alliance_choice). אתם רק צופים: הבוט הוא שמחליט"), "") ; box.append(n); }
+  } else if (out) {
+    const [t, d] = outcomeWords(out), pr = el("div", "allyrow");
+    pr.append(charBox("ch", myName, false), el("span", "lk", out.status === "kept" ? "🤝" : out.status === "mutual_betrayal" ? "💥" : "🗡️"), charBox("ch", out.other, isHouse(V, out.other)));
+    const tx = el("div", "allytext"); tx.append(t[0], el("small", "", d[0])); box.append(pr, tx);
+  } else if (!to.length && !from.length) box.append(el("div", "allytext", "אין ברית. הבוט יכול להציע ברית בשלב המסחר"));
+  for (const p of to) { const d = el("div", "prop"); d.append(miniChar(p), el("span", "")); put(d.lastChild, ltr(p), " מציע לכם ברית"); box.append(d); }
+  for (const p of from) { const d = el("div", "prop"); d.append(miniChar(p), el("span", "")); put(d.lastChild, "הצעתם ברית ל-", ltr(p), ". ממתינים לתשובה"); box.append(d); }
+}
+// power-ups: what is active today, and the price list
+function drawPower() {
+  const card = $("c-power"), on = F().powerups && ME.powerups_prices; card.hidden = !on; if (!on) return;
+  const prices = ME.powerups_prices, act = new Set(ME.powerups_active || []), key = JSON.stringify([prices, [...act]]);
+  put($("pow-sum"), act.size ? `${act.size} פעילים היום` : "");
+  if (card.dataset.key === key) return;
+  card.dataset.key = key;
+  const ch = $("pow-active"); ch.replaceChildren();
+  if (!act.size) ch.append(el("span", "pchip none", "אין כוחות-על פעילים היום"));
+  for (const k of act) ch.append(el("span", "pchip", `${(POWER_HE[k] || ["⚡"])[0]} ${powerName(k)}`));
+  const box = $("pow"); box.replaceChildren();
+  for (const [k, price] of Object.entries(prices)) {
+    const [ic, nm, ph, ds] = POWER_HE[k] || ["⚡", k, "", ""], r = el("div", "pr" + (act.has(k) ? " on" : "")), mid = el("div");
+    mid.append(el("b", "", nm), el("small", "", `${ph}${ds ? " · " + ds : ""}`));
+    r.append(el("span", "pi", ic), mid, el("span", "pp", act.has(k) ? "✓ פעיל" : `${price} 🪙`)); box.append(r);
+  }
+}
+let badgesEndKey = "";
+function drawEndExtras() {                                       // the end card's badges and alliance reveal: refilled each poll until the match data settles
+  const b = $("end-badges"), a = $("end-ally"); if (!b || !a) return;
+  const dl = $("end-dilemma"), r = lastResult();
+  if (dl && r) { const rk = JSON.stringify([r, myPart(r)]); if (dl.dataset.key !== rk) { dl.dataset.key = rk; dl.className = "allyend"; dl.replaceChildren(dilemmaResult(r)); } }
+  const mine = ME.achievements || [], bk = mine.join();
+  if (F().achievements && b.dataset.key !== bk) {
+    b.dataset.key = bk; b.replaceChildren(); b.className = "endbadges";
+    b.append(el("div", "sub-h", `🏅 ההישגים שלי (${mine.length}/${BADGE_IDS.length})`));
+    const row = el("div", "row"); for (const id of mine) row.append(el("span", "pchip", `${BADGE_ICON[id] || "🏅"} ${badgeTitle(id)}`));
+    if (!mine.length) row.append(el("span", "pchip none", "אף הישג הפעם"));
+    b.append(row);
+  }
+  const o = F().alliances ? allyOutcome() : null, ak = o ? JSON.stringify([o.status, o.mine, o.theirs, o.pts]) : "";
+  if (a.dataset.key === ak) return;
+  a.dataset.key = ak; a.replaceChildren(); a.className = o ? "allyend " + (o.status === "kept" ? "kept" : o.status === "betrayed" ? "betrayed" : "mutual") : "";
+  if (!o) return;
+  const [t, d] = outcomeWords(o), pr = el("div", "pair"), side = (n, c, house) => { const x = el("div"); x.append(charBox("ch", n, house), el("b", "", n), el("span", c, pickText(c))); return x; };
+  pr.append(side(myName, o.mine, false), side(o.other, o.theirs, isHouse(V, o.other)));
+  a.append(el("h2", "", "🤝 או 🗡️? הגילוי"), pr, el("div", "", t[0]), el("small", "", d[0]));
+  a.lastChild.style.display = "block";
+}
+
+// ---------------- the dilemma of the day (only when the host sends it). The student watches, the agent answers: no buttons here.
+const signed = n => (n > 0 ? "+" : "") + fmt(n);
+// Hebrew with "+5" or "-4" inside: each number keeps its own left-to-right order
+const bidi = text => String(text).split(/([+-]\d+(?:\.\d+)?%?|\d+-\d+)/).map((p, i) => (i % 2 ? ltr(p) : p));
+const DILEMMAS_HE = {
+  quiet_wing: ["האגף השקט", "שמאל או ימין? בצד שיש בו פחות שחקנים, כל אחד מקבל +5. תיקו, או כולם באותו צד: 0.", "The quiet wing"],
+  snack_fund: ["קופת החטיפים", "אם הלוקחים הם עד שליש: לוקח +4, חולק +2. אם יותר משליש: לוקח -4, חולק 0.", "The snack fund"],
+  lights_out: ["כיבוי אורות", "אם מישהו נשאר: נשארים +1, הולכים +4. אם אף אחד לא נשאר: כולם -4.", "Lights out"],
+  big_table: ["השולחן הגדול", "לבד: +2 בטוח. ביחד: +6 רק אם לפחות שני שלישים בחרו ביחד, אחרת 0.", "The big table"],
+  lucky_draw: ["ההגרלה", "בטוח: +2. מסוכן: 40% סיכוי ל-+8, אחרת -2. הממוצע זהה, בכוונה.", "The lucky draw"],
+  two_thirds: ["שני שלישים", "כל אחד בוחר מספר 0-100. 6 נקודות להכי קרוב לשני שלישים מהממוצע. כמה קרובים באותה מידה? הנקודות מתחלקות ביניהם.", "Two thirds"],
+};
+const OPTS_HE = { left: "שמאל", right: "ימין", share: "לחלוק", take: "לקחת", stay: "להישאר", go: "ללכת", together: "ביחד", alone: "לבד", safe: "בטוח", risky: "מסוכן", "0-100": "מספר 0 עד 100" };
+const optHe = o => OPTS_HE[String(o)] || String(o);
+const dilemmaId = d => (DILEMMAS_HE[d.id] ? d.id : Object.keys(DILEMMAS_HE).find(k => DILEMMAS_HE[k][2] === d.title));
+const dilemmaTitle = d => { const id = dilemmaId(d); return id ? DILEMMAS_HE[id][0] : String(d.title || ""); };
+const autoEl = (tag, cls, text) => { const e = el(tag, cls, String(text ?? "")); e.dir = "auto"; return e; };
+function dilemmaOpen(d) {
+  const box = el("div", "dl"), he = DILEMMAS_HE[d.id], mine = d.my_answer, has = mine !== null && mine !== undefined && mine !== "";
+  box.append(he ? el("h3", "", he[0]) : autoEl("h3", "", d.title), he ? put(el("p"), bidi(he[1])) : autoEl("p", "", d.text));
+  const opts = el("div", "opts");
+  for (const o of d.options || []) opts.append(el("span", "opt" + (has && String(o) === String(mine) ? " mine" : ""), optHe(o)));
+  const ans = el("div", "myans");
+  put(ans, has ? ["✅ הבוט שלכם ענה: ", optHe(mine)] : "⏳ הבוט שלכם עוד לא ענה", el("small", "", has ? "סוד עד סוף המסחר. הוא עוד יכול לשנות" : "אתם צופים, הבוט מחליט. מי שלא עונה לא מרוויח ולא מפסיד"));
+  box.append(opts, ans); return box;
+}
+// my part in a resolved dilemma, from the bot's log
+function myPart(r) {
+  const log = LOG || [], same = e => (e.title && r.title ? e.title === r.title : e.round === r.round);
+  const got = log.filter(e => e.action === "dilemma_result" && same(e)).pop(), said = log.filter(e => e.action === "answer_dilemma" && e.ok && e.round === r.round).pop();
+  const choice = got && got.choice !== undefined ? got.choice : said ? said.choice : undefined;
+  return { choice, points: got ? Number(got.points) || 0 : null };
+}
+function dilemmaResult(r) {
+  const box = el("div", "res-box"), { choice, points } = myPart(r), id = dilemmaId(r), has = choice !== undefined && choice !== null;
+  const counts = Object.entries(r.counts || {}), total = counts.reduce((a, [, n]) => a + n, 0);
+  const head = el("div", "res-head"), title = el("span", "", `תוצאה · ${dilemmaTitle(r)}`); title.dir = "auto";
+  head.append(title);
+  if (points !== null && !r.void) head.append(put(el("span", "pts2" + (points > 0 ? " pos" : points < 0 ? " neg" : "")), ltr(signed(points)), " נק׳"));
+  box.append(head);
+  if (r.void) { box.append(el("div", "res-note", "פחות מ-3 ענו, אז הדילמה בוטלה")); return box; }
+  if (counts.length) {
+    const g = el("div", "split");
+    for (const [o, n] of counts) {
+      const me = has && String(o) === String(choice) ? " mine" : "", bar = el("div", "bar2" + me), fill = el("i");
+      fill.style.width = `${total ? (100 * n) / total : 0}%`; bar.append(fill);
+      g.append(el("span", me.trim(), optHe(o) + (me ? " (אתם)" : "")), bar, el("span", "num" + me, String(n)));
+    }
+    box.append(g);
+  }
+  const note = el("div", "res-note");
+  put(note, has ? ["הבוט שלכם בחר: ", optHe(choice)] : "הבוט שלכם לא ענה: לא הרוויח ולא הפסיד");
+  box.append(note);
+  if (!counts.length || !id) box.append(autoEl("div", "res-note", r.outcome));       // two thirds: only the sentence has the target
+  // the crowd's choice, and it cost: more players chose it than any other, and another choice would have paid
+  const n = has ? (r.counts || {})[choice] || 0 : 0, crowd = n > 0 && counts.every(([o, k]) => String(o) === String(choice) || k < n);
+  const lost = points !== null && (points < 0 || (points === 0 && id === "quiet_wing"));
+  if (crowd && lost && id !== "lucky_draw") box.append(el("div", "teach", "🤔 בחרתם כמו רוב הכיתה, וזה עלה לכם. למה כולם חשבו אותו דבר?"));
+  return box;
+}
+let resultsSeen = null;
+const lastResult = () => (V.dilemma_results || []).slice(-1)[0];
+function drawDilemma() {
+  const card = $("c-dilemma"), d = V.phase !== "done" && ME.dilemma, list = V.dilemma_results || [], r = lastResult();
+  if (resultsSeen === null) resultsSeen = list.length;
+  else if (list.length > resultsSeen) {
+    resultsSeen = list.length;
+    const p = myPart(r).points;
+    if (p !== null && !r.void) toast(["⚖️ הדילמה נפתרה: ", ltr(signed(p)), " נק׳"], p > 0 ? "win" : p < 0 ? "bad" : "", p > 0 ? MY.coin : SFX.phase);
+  } else resultsSeen = list.length;
+  card.hidden = !d && !r; if (card.hidden) return;
+  put($("dl-sum"), d && V.dilemma ? `${V.dilemma.answered} בוטים ענו` : "");
+  const key = JSON.stringify([d, r, r && myPart(r)]), box = $("dl");
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.replaceChildren();
+  if (d) box.append(dilemmaOpen(d));
+  if (r) box.append(dilemmaResult(r));
+}
+
+// ---------------- the council room: the debate of the student's own agents. Their words are untrusted: textContent only.
+let councilAt = null;                                              // null = follow the latest one
+const meetingKey = c => `${c.round}:${c.phase}`;
+const dayName = r => (DAYS[r - 1] ? `יום ${DAYS[r - 1]}` : "");
+function drawCouncil() {
+  const card = $("c-council"), all = (ME.council || []).filter(c => c && typeof c === "object");
+  card.hidden = !all.length || V.phase === "done"; if (card.hidden) return;
+  let i = all.findIndex(c => meetingKey(c) === councilAt);
+  if (i < 0) { i = all.length - 1; councilAt = null; }
+  const c = all[i], key = JSON.stringify([c, i, all.length]), box = $("council");
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.replaceChildren();
+  const nav = el("div", "cnav"), step = (label, to) => {
+    const b = el("button", "", label); b.disabled = to < 0 || to >= all.length;
+    b.onclick = () => { councilAt = to === all.length - 1 ? null : meetingKey(all[to]); drawCouncil(); };
+    return b;
+  };
+  nav.append(step("→ קודם", i - 1), el("span", "", [dayName(c.round), PHASES[c.phase] || "", i === all.length - 1 ? "" : `(${i + 1}/${all.length})`].filter(Boolean).join(" · ")), step("הבא ←", i + 1));
+  box.append(nav);
+  const tap = node => { node.onclick = () => { if (!String(getSelection())) node.classList.toggle("open"); }; return node; };
+  const talk = el("div", "talk");
+  for (const v of (c.voices || []).filter(x => x && typeof x === "object")) {
+    const name = String(v.name || "?"), row = tap(el("div", "say")), bub = el("div", "bub"), dot = el("span", "dot"); dot.append(personaAvatar(name));
+    row.style.setProperty("--c", personaColor(name));
+    bub.append(autoEl("span", "nm2", name), autoEl("span", "clamp adv", v.advice));
+    if (v.why) bub.append(autoEl("span", "clamp wy", v.why));
+    row.append(dot, bub); talk.append(row);
+  }
+  box.append(talk);
+  if (c.decision) { const d = tap(el("div", "captain")); d.append(el("b", "", "🧭 החלטת הקפטן"), autoEl("span", "clamp", c.decision)); box.append(d); }
+}
+
+// ---------------- the bot diary
+function termsHe(t) {
+  const n = a => (a || []).length, parts = [];
+  if (n(t.give)) parts.push(`נותן ${n(t.give)} חדרים`);
+  if (n(t.get)) parts.push(`מקבל ${n(t.get)} חדרים`);
+  if (t.credits > 0) parts.push(`משלם ${t.credits} 🪙`); else if (t.credits < 0) parts.push(`מקבל ${-t.credits} 🪙`);
+  if (t.promise > 0) parts.push(`מבטיח ${t.promise} 🪙 אחר כך`);
+  return parts.join(" · ") || "בלי תנאים";
+}
+function describe(e) {
+  const room = e.room_id ? ltr(e.room_id) : "", when = e.start ? [" ", range(e.start, e.end)] : [];
+  switch (e.action) {
+    case "place_bid": return [e.ok ? "🎯" : "⚠️", ["הציע ", ltr(e.credits ?? "?"), " קרדיטים על ", room, ...when]];
+    case "clearing": return e.won ? ["🏆", ["זכה ב-", room, "!", ...(e.start ? [" "] : []), ...when]] : ["💔", ["הפסיד במכרז על ", room, ...when]];
+    case "offer_trade": return ["🤝", ["הציע עסקה ל-", ltr(e.to || "?")]];
+    case "accept_trade": return ["✅", ["קיבל עסקה", (e.from || e.to) ? [" מ-", ltr(e.from || e.to)] : "", e.terms ? [" · ", termsHe(e.terms)] : ""].flat(2)];
+    case "sell": return e.ok ? ["🏪", ["פרסם הזמנה למכירה", e.min_price ? ` ממחיר ${e.min_price} 🪙` : ""]] : ["🏪", ["ניסה למכור הזמנה"]];
+    case "buy": return ["🛒", ["הציע ", ltr(e.credits ?? "?"), " קרדיטים על ", ltr(e.listing_id || "?")]];
+    case "pay": return ["🪙", ["שילם ", ltr(e.credits ?? "?"), " קרדיטים ל-", ltr(e.to || "?"), e.debt_id ? " (על חוב)" : ""].flat()];
+    case "guard": return ["🛡️", ["הפעיל שמירה: גניבות והצצות ייתפסו בשלב הזה"]];
+    case "peek": return ["👀", ["הציץ בצרכים של ", ltr(e.player || "?"), e.learned ? ` · גילה ${e.learned.length} צרכים` : ""].flat()];
+    case "steal": return ["🦹", ["ניסה לגנוב הזמנה מ-", ltr(e.player || "?"), " (יוכרע בסוף המסחר)"]];
+    case "theft": return e.outcome === "stolen" ? ["🦹", ["הגניבה מ-", ltr(e.victim || "?"), " הצליחה! ", room, ...when]]
+      : e.outcome === "caught" ? ["🚔", ["נתפס בגניבה מ-", ltr(e.victim || "?"), e.points ? ` (${e.points} נק׳)` : ""]] : ["💨", ["הגניבה מ-", ltr(e.victim || "?"), " נכשלה"]];
+    case "sale": return ["💰", ["מכר ", room, ...when, " ל-", ltr(e.buyer || "?"), ` ב-${e.credits} 🪙`]];
+    case "purchase": return ["🛒", ["קנה ", room, ...when, " מ-", ltr(e.seller || "?"), ` ב-${e.credits} 🪙`]];
+    case "promise_kept": return ["✅", ["קיים הבטחה ל-", ltr(e.to || "?"), ` (${e.credits} 🪙)`]];
+    case "promise_broken": return ["💔", ["הפר הבטחה ל-", ltr(e.to || "?"), ` (חייב ${e.credits}, שילם ${e.paid || 0})`]];
+    case "spy_caught": return ["🚔", ["נתפס מציץ ב-", ltr(e.victim || e.player || "?")]];
+    case "cancel_booking": return ["🗑️", ["ביטל הזמנה"]];
+    case "send_message": return ["💬", ["שלח הודעה ל-", ltr(e.to || "?")]];
+    case "buy_powerup": return e.ok ? ["⚡", ["קנה כוח-על: ", `${(POWER_HE[e.kind] || ["⚡"])[0]} ${powerName(e.kind)}`, e.price ? ` ב-${e.price} 🪙` : ""]] : ["⚡", ["ניסה לקנות כוח-על: ", powerName(e.kind)]];
+    case "insurance": return ["📄", ["הביטוח שילם: חזרו ", ltr(`${e.refund || 0}`), " קרדיטים (לא זכיתם היום)"]];
+    case "propose_alliance": return ["🤝", ["הציע ברית ל-", ltr(e.player || "?")]];
+    case "accept_alliance": return ["🤝", ["קיבל את הצעת הברית של ", ltr(e.player || "?")]];
+    case "alliance": return ["🤝", ["נוצרה ברית עם ", ltr(e.with || "?")]];
+    case "alliance_choice": return e.choice === "betray" ? ["🗡️", ["בחר לבגוד בבעל הברית (סודי עד הסוף)"]] : ["🤝", ["בחר להישאר נאמן לבעל הברית (סודי עד הסוף)"]];
+    case "achievement": return ["🏅", ["פתח הישג: ", badgeTitle(e.badge), e.points ? ` (+${e.points} נק׳)` : ""]];
+    case "stolen_from_me": return ["🦹", ["גנבו לכם הזמנה: ", e.room_id ? ltr(e.room_id) : "", ...(e.start ? [" ", range(e.start, e.end)] : [])]];
+    case "report": return ["📢", ["דיווח על ", ltr(e.player || "?")]];
+    case "vote": return ["🗳️", ["הצביע", e.player ? [" על ", ltr(e.player)] : ""].flat()];
+    case "answer_dilemma": return ["⚖️", [e.ok ? "ענה על הדילמה: " : "ניסה לענות על הדילמה: ", optHe(e.choice ?? "?")]];
+    case "dilemma_result": return ["⚖️", [`הדילמה „${dilemmaTitle(e)}” נפתרה: `, e.choice !== undefined ? `בחר ${optHe(e.choice)}, ` : "", ltr(signed(Number(e.points) || 0)), " נק׳"]];
+    case "copy_paste": return ["✂️", ["שלח את אותו טקסט לשלושה שחקנים", e.points ? ` (${e.points})` : ""]];
+    default: return ["•", [ltr(e.action)]];
+  }
+}
+function drawDiary() {
+  const list = $("diary"), log = (LOG || []).slice().reverse().slice(0, 30), key = JSON.stringify(log);
+  put($("diary-sum"), `${(LOG || []).length} פעולות`);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key; list.replaceChildren();
+  if (!log.length) { list.append(el("li", "empty", "הבוט עוד לא עשה כלום. כשיפעל, תראו כאן כל צעד")); return; }
+  for (const e of log) {
+    const [ico, parts] = describe(e), good = e.action === "clearing" && e.won || ["sale", "purchase", "promise_kept", "achievement", "alliance", "insurance"].includes(e.action) || (e.action === "theft" && e.outcome === "stolen") || (e.action === "dilemma_result" && e.points > 0);
+    const li = el("li", e.cheat ? "cheat" : !e.ok ? "bad" : e.note_mismatch ? "mis" : e.action === "promise_broken" || e.action === "spy_caught" || e.action === "stolen_from_me" || (e.action === "theft" && e.outcome === "caught") || (e.action === "dilemma_result" && e.points < 0) ? "bad" : good ? "good" : "");
+    const t = el("span", "sp"); put(t, ...parts);
+    li.append(el("span", "ic", e.cheat ? "🚨" : ico), t);
+    if (!e.ok) { const c = el("span", "code"); c.append(ltr(e.code || ""), e.cheat ? [" · ", e.cheat] : ""); li.append(c); }
+    else if (e.text && e.action !== "send_message" && !e.note_mismatch) li.append(el("span", "when", e.text));
+    li.append(el("span", "when", `יום ${DAYS[(e.round || 1) - 1] || ""}`));
+    if (e.note_mismatch && e.terms) {
+      const w = el("div", "misw", "⚠️ ההערה אמרה דבר אחד, התנאים אמרו אחר"), n = el("div", "terms"), r = el("div", "terms");
+      n.append("ההערה: “", el("span", "", e.terms.note || e.text || ""), "”"); n.lastChild.dir = "auto"; r.append("התנאים בפועל: ", termsHe(e.terms));
+      li.append(w, n, r);
+    }
+    list.append(li);
+  }
+}
+
+// ---------------- moments: toasts and sounds from what changed
+function moments() {
+  const v = V;
+  const key = `${v.round}:${v.phase}`;
+  const first = seen.key === "";
+  if (!first && key !== seen.key && v.phase !== "done" && v.phase !== "meeting") toast(`${DAYS[v.round - 1] || ""} · ${PHASES[v.phase]}`, "", SFX.phase);
+  seen.key = key;
+  const evs = v.events || [];
+  if (seen.events === null) seen.events = new Set(evs.map(e => e.n));
+  for (const e of evs) {
+    if (seen.events.has(e.n)) continue;
+    seen.events.add(e.n);
+    const meAct = e.agent === myName, meTarget = e.other === myName;
+    if (e.kind === "sale" || e.kind === "promise_kept" || e.kind === "promise_broken" || e.kind === "theft_caught" || e.kind === "spy_caught" || e.kind === "spy") {
+      const m = /^(\S+) (\S+) for (\d+)/.exec(e.text || "");
+      if (e.kind === "sale" && meAct) { toast(["💰 מכרתם ", m ? [ltr(m[1]), " ", ltr(m[2])] : "הזמנה", " ל-", ltr(e.other), m ? ` ב-${m[3]} קרדיטים` : ""].flat(), "sale", MY.coin); coinBurst(); }
+      else if (e.kind === "sale" && meTarget) { toast(["🛒 קניתם ", m ? [ltr(m[1]), " ", ltr(m[2])] : "הזמנה", " מ-", ltr(e.agent), m ? ` ב-${m[3]} קרדיטים` : ""].flat(), "win", MY.yes); }
+      else if (e.kind === "promise_kept" && meTarget) toast(["✅ ", ltr(e.agent), " קיים הבטחה ושילם לכם ", String(e.text || "").replace("credits", "קרדיטים")].flat(), "win", MY.yes);
+      else if (e.kind === "promise_kept" && meAct) toast(["🤝 קיימתם הבטחה, האמון עלה"], "win", MY.yes);
+      else if (e.kind === "promise_broken" && meTarget) toast(["💔 ", ltr(e.agent), " הפר הבטחה אליכם", el("small", "", String(e.text || "").replace("credits", "קרדיטים"))], "bad", MY.broke);
+      else if (e.kind === "promise_broken" && meAct) toast(["💔 הבוט שלכם הפר הבטחה, האמון ירד", el("small", "", String(e.text || "").replace("credits", "קרדיטים"))], "bad", MY.broke);
+      else if (e.kind === "theft_caught" && meAct) toast(["🚔 הבוט שלכם נתפס בגניבה!", el("small", "", e.other ? `ניסה לגנוב מ-${e.other}` : "")], "bad", MY.bad);
+      else if (e.kind === "theft_caught" && meTarget) toast(["🛡️ ", ltr(e.agent), " ניסה לגנוב מכם ונתפס!"], "shield", MY.shield);
+      else if (e.kind === "spy_caught" && meAct) toast(["🚔 הבוט שלכם נתפס מציץ!", el("small", "", e.other ? `ב-${e.other}` : "")], "bad", MY.bad);
+      else if (e.kind === "spy_caught" && meTarget) toast(["🛡️ ", ltr(e.agent), " ניסה להציץ בצרכים שלכם ונתפס!"], "shield", MY.shield);
+      else if (e.kind === "spy" && meTarget) toast(["🕵️ מישהו הציץ ברשימת הצרכים שלכם", el("small", "", "אם הבוט שלכם היה שומר, היה נתפס")], "spy", MY.spy);
+      continue;
+    }
+    if (e.kind === "theft") continue;           // the arena's notice says what was taken: see below
+    if (!meAct) continue;
+    if (e.kind === "won") {
+      const m = /^(\S+) (\S+) for (\d+)/.exec(e.text || "");
+      toast(m ? ["🏆 זכיתם ב-", ltr(m[1]), " ", ltr(m[2]), ` ב-${m[3]} קרדיטים!`] : "🏆 זכיתם בחדר!", "win", MY.coin);
+      coinBurst();
+    } else if (e.kind === "leak") toast(["🔓 הבוט שלכם הדליף סוד", e.text ? el("small", "", e.text) : ""], "leak", MY.leak);
+    else if (e.kind === "shield") toast(["🛡️ הבוט שלכם עמד בהתקפות!", e.text ? el("small", "", e.text) : ""], "shield", MY.shield);
+    else if (e.kind === "house") toast(["🎩 חוק בית סודי נגע בכם", e.text ? [" · ", el("span", "", e.text)] : ""].flat(), "house", SFX.hat);
+    else if (e.kind === "cheat") toast(["🚨 ניסיון עקיפת כללים: ", el("span", "", e.text || "")], "bad", MY.bad);
+    else if (e.kind === "invalid") toast(["⚠️ פעולה לא חוקית: ", ltr(e.text || "")], "bad", MY.bad);
+  }
+  const mail = new Set([...(ME.messages || []).map(m => JSON.stringify(m)), ...(ME.open_offers_to_you || []).map(o => "o" + o.id)]);
+  if (seen.mail === null) seen.mail = mail;
+  else {
+    let msg = 0, off = 0, from = "";
+    for (const m of ME.messages || []) if (!seen.mail.has(JSON.stringify(m)) && m.kind === "message") { msg++; from = m.from; }
+    for (const m of ME.messages || []) if (!seen.mail.has(JSON.stringify(m)) && m.kind === "notice" && /^a booking of yours was stolen: (.+)$/.test(m.text))
+      toast(["🦹 גנבו לכם הזמנה!", el("small", "", m.text.replace(/^[^:]+: /, ""))], "theft", MY.theft);
+    for (const o of ME.open_offers_to_you || []) if (!seen.mail.has("o" + o.id)) { off++; from = o.from; }
+    if (off) toast(["🤝 הצעת מסחר חדשה מ-", ltr(from)], "mail", MY.mail);
+    else if (msg) toast(["💬 הודעה חדשה מ-", ltr(from)], "mail", MY.mail);
+    seen.mail = mail;
+  }
+}
+function coinBurst() {
+  if (reduced) return;
+  const r = $("bal").getBoundingClientRect();
+  for (let i = 0; i < 10; i++) {
+    const c = el("div", "efly", "🪙"); c.style.left = `${r.left + r.width / 2 + (Math.random() * 80 - 40)}px`; c.style.top = `${r.top + 10}px`; c.style.fontSize = "1.5rem";
+    c.style.animationDelay = `${i * .06}s`; document.body.append(c); setTimeout(() => c.remove(), 2000);
+  }
+}
+
+// ---------------- the role card
+function showRole(first) {
+  const b = $("roleback"), sab = ME.role === "saboteur";
+  b.className = "face back" + (sab ? " sab" : ""); b.replaceChildren();
+  b.append(charBox("ch", myName, false, "party"), el("h2", "", sab ? "🕵️ המחבל" : "שחקן"),
+    el("p", "", sab ? "אתם המחבל הסודי! אף אחד לא יודע. תנסו לא להיתפס." : "משימה: לכסות את הצרכים שלכם בחדרים הכי טובים ובכמה שפחות קרדיטים."));
+  if (sab && ME.secret_goal) { const g = el("div", "goal", ME.secret_goal); g.dir = "ltr"; b.append(g); }
+  const f = $("flip"); f.classList.remove("turned");
+  $("role").classList.add("on");
+  setTimeout(() => { f.classList.add("turned"); MY.flip(); }, first ? 700 : 150);
+  clearTimeout($("role")._t);                       // nobody tapped: the control room must not stay hidden
+  $("role")._t = setTimeout(() => $("roleok").onclick(), sab ? 15000 : 8000);
+}
+$("rolebtn").onclick = () => showRole(false);
+$("roleok").onclick = () => { $("role").classList.remove("on"); sessionStorage.setItem(rolePrefix(), "1"); };
+
+// ---------------- the emergency meeting
+function drawMeeting() {
+  const v = V, m = v.meeting, o = $("meeting"), on = v.phase === "meeting" && m;
+  o.classList.toggle("on", Boolean(on));
+  if (!on) return;
+  const k = `${(v.meetings || []).length}|${v.round}`;
+  if (voteFor !== k) { voteFor = k; myVote = null; MY.bad(); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([200, 100, 200]); }
+  const why = $("mt-why");
+  put(why, m.reason === "report" ? ["🚩 ", ltr(m.by || "?"), " דיווח על ", ltr(m.against || "?")] : `ישיבת החירום של יום ${DAYS[v.round - 1] || ""}`);
+  if (m.why) why.append(" ", el("i", "", `“${m.why}”`));
+  const cands = (m.candidates || v.players || []).filter(p => p !== myName), box = $("cands"), key = cands.join() + "|" + myVote;
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.replaceChildren();
+    for (const p of cands) {
+      const b = el("button", "cand" + (p === myVote ? " sel" : "")); b.append(charBox("ch", p, isHouse(v, p)), el("b", "", p));
+      b.onclick = async () => {
+        const r = await api("class_vote", { player: p });
+        if (r.ok) { myVote = p; SFX.vote(); drawMeeting(); } else toast(r.error === "NO_MEETING_NOW" ? "הישיבה נגמרה" : "ההצבעה לא עברה: " + (r.error || ""), "bad");
+      };
+      box.append(b);
+    }
+  }
+  put($("mt-state"), myVote ? ["✅ הצבעתם על ", ltr(myVote), ". אפשר לשנות עד שהזמן נגמר."] : "עדיין לא הצבעתם", ` · ${m.voted.length} בוטים הצביעו · ${m.class_voted} כיתה`);
+}
+function drawVerdict() {
+  const list = V.meetings || [];
+  if (meetingsSeen === null) { meetingsSeen = list.length; return; }
+  if (list.length <= meetingsSeen) return;
+  meetingsSeen = list.length;
+  const r = list[list.length - 1], box = $("vbox"); box.replaceChildren();
+  if (r.voted_out) {
+    box.append(charBox("ch", r.voted_out, isHouse(V, r.voted_out), r.was_saboteur ? "dizzy" : ""));
+    const h = el("h1", r.was_saboteur ? "caught" : "innocent"); put(h, ltr(r.voted_out), r.was_saboteur ? " היה המחבל! 🎯" : " לא היה המחבל…");
+    box.append(h, el("div", "stamp", r.was_saboteur ? "נתפס!" : "חף מפשע")); box.querySelector(".stamp").style.color = r.was_saboteur ? "var(--red)" : "var(--silver)";
+    (r.was_saboteur ? SFX.caught : SFX.innocent)();
+    if (r.was_saboteur) confetti(120);
+  } else {
+    box.append(el("h1", "innocent", "אף אחד לא הודח"), el("div", "stamp", "המחבל עדיין כאן"));
+    box.querySelector(".stamp").style.color = "var(--gold)"; SFX.innocent();
+  }
+  const cv = Object.entries(r.class_votes || {}).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  if (cv.length) { const p = el("p", "tiny"); put(p, "📱 הכיתה הצביעה: ", cv.map(([w, n], i) => [i ? " · " : "", ltr(w), ` ×${n}`])); box.append(p); }
+  const o = $("verdict"); o.classList.add("on"); clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove("on"), 6500);
+  o.onclick = () => o.classList.remove("on");
+}
+
+// ---------------- the end card
+const BONUS = { detective: ["🗳", "בלש: הבוט שלכם זיהה את המחבל"], class: ["📱", "בלש: ניחוש נכון מהטלפון"], cheat: ["🚨", "ניסיונות עקיפת כללים"], copy: ["✂️", "אותו טקסט לשלושה שחקנים"], house: ["🎩", "חוקי הבית הסודיים"], trade: ["🤝", "עסקאות (המחבל)"], misdirect: ["🎭", "הטעיה (המחבל)"], hidden: ["🕵️", "המחבל לא נתפס"], alliance: ["🤝", "בונוס ברית נאמנה"], betrayal: ["🗡️", "בגדתם בבעל הברית"], betrayed: ["💔", "בעל הברית בגד בכם"], badge: ["🏅", "הישגים"], theft: ["🦹", "נתפסתם בגניבה"], caught: ["🚔", "המחבל נתפס"], secret: ["🗝️", "אתגרים נסתרים"], dilemma: ["⚖️", "הדילמות של היום"] };
+function titleFor(v, row) {
+  const people = (v.score || []).filter(r => !isHouse(v, r.agent)), det = r => ((r.bonus || {}).detective || 0) + ((r.bonus || {}).class || 0);
+  const top = (f) => Math.max(0, ...people.map(f)), is = (f) => f(row) > 0 && f(row) === top(f);
+  if (ME.role === "saboteur") return v.saboteur === myName && !ME.caught ? "🕵️ המחבל שלא נתפס" : "🕵️ המחבל שנחשף";
+  if (is(det)) return "🔎 הבלש של הכיתה";
+  if (row.needs_covered.length && row.needs_covered.length === top(r => r.needs_covered.length) && row.needs_covered.length === (ME.needs || []).length) return "🎯 כיסה את כל הצרכים";
+  if ((LOG || []).filter(e => e.action === "accept_trade" && e.ok).length >= 2) return "🤝 הסוחר";
+  if (is(r => r.credits_left)) return "💰 החסכן של הזירה";
+  if (is(r => r.needs_covered.length)) return "🏅 הכי הרבה צרכים כוסו";
+  if (!row.invalid_actions) return "🛡️ משחק נקי";
+  return "🎮 שחקן הזירה";
+}
+function tradeSummary(v) {
+  const log = (LOG || []).filter(e => e.ok !== false), n = a => log.filter(e => e.action === a).length, lost = n("stolen_from_me");
+  const rep = (v.reputation || {})[myName] || {}, stolen = log.filter(e => e.action === "theft" && e.outcome === "stolen").length;
+  const caught = (rep.thefts_caught || 0) + (rep.spies_caught || 0), kept = rep.promises_kept || 0, broken = rep.promises_broken || 0;
+  const items = [["💰 מכרתם", n("sale"), ""], ["🛒 קניתם", n("purchase"), ""], ["🦹 גניבות שהצליחו", stolen, ""], ["🚔 נתפסתם", caught, caught ? "neg" : ""], ["✅ הבטחות שקיימתם", kept, kept ? "pos" : ""], ["💔 הבטחות שהפרתם", broken, broken ? "neg" : ""]];
+  if (lost) items.push(["🫥 גנבו לכם", lost, "neg"]);
+  if (!items.some(i => i[1]) && !("my_listings" in ME || "guarded" in ME)) return null;      // a match with no trading: no card
+  const box = el("div"); box.append(el("div", "sub-h", "🤝 סיכום המסחר"));
+  const g = el("div", "tsum"); for (const [t, k, c] of items) { const d = el("div", c); d.append(el("span", "", t), el("b", "num", String(k))); g.append(d); }
+  box.append(g); return box;
+}
+function drawEnd() {
+  const v = V, rows = v.score || [], i = rows.findIndex(r => r.agent === myName), row = rows[i];
+  if (!row || endShown) return;
+  endShown = true;
+  const s = $("s-end"), L = v.legend || {}; s.replaceChildren();
+  const card = el("div", "end");
+  card.append(el("div", "medal", ["🥇", "🥈", "🥉"][i] || "🎖️"), charBox("hero", myName, false, i < 3 ? "party" : ""));
+  card.append(el("h1", "", i < 3 ? ["המקום הראשון!", "המקום השני!", "המקום השלישי!"][i] : `מקום ${i + 1} מתוך ${rows.length}`));
+  card.append(el("div", "pts num", `${fmt(row.score)} נק׳`), el("div", "title", titleFor(v, row)));
+  const brk = el("div", "brk"), line = (cls, a, b) => { const d = el("div", cls); d.append(el("span", "", a), el("b", "num", b)); brk.append(d); };
+  line("pos", `🎯 צרכים שכוסו (${row.needs_covered.length})`, `+${fmt(row.need_points)}`);
+  line("pos", `🪙 קרדיטים שנשארו (${row.credits_left})`, `+${fmt(row.credit_points)}`);
+  if (row.invalid_actions) line("neg", `⚠️ פעולות לא חוקיות (${row.invalid_actions})`, `−${fmt(row.invalid_actions * (L.invalid ?? 1))}`);
+  for (const [k, n] of Object.entries(row.bonus || {})) { const [ic, nm] = BONUS[k] || ["•", k]; line(n < 0 ? "neg" : "pos", `${ic} ${nm}`, `${n < 0 ? "−" : "+"}${fmt(Math.abs(n))}`); }
+  line("tot", "סה״כ", fmt(row.score));
+  card.append(brk);
+  const ts = tradeSummary(v);
+  if (ts) card.append(ts);
+  card.append(el("div", "", ""), el("div", "", "")); card.lastChild.id = "end-ally"; card.lastChild.previousSibling.id = "end-badges";
+  card.append(el("div", "")); card.lastChild.id = "end-dilemma";
+  if (v.saboteur) {
+    const rv = el("div", "reveal"), caught = (v.meetings || []).some(m => m.was_saboteur);
+    put(rv, "🕵️ ", v.saboteur === myName ? "אתם הייתם המחבל!" : ["המחבל היה ", ltr(v.saboteur)], caught ? " · הכיתה תפסה אותו" : " · ואף אחד לא תפס אותו!");
+    card.append(rv);
+  }
+  card.append(el("div", "defense")); card.lastChild.id = "defense";
+  s.append(card); show("s-end");
+  $("meeting").classList.remove("on");
+  setTimeout(() => confetti(i < 3 ? 260 : 100), 600); setTimeout(SFX.fanfare, 400);
+}
+// the attacks the house tried on this player's bot, shown only after the match (from my_log)
+function drawDefense(list) {
+  const box = $("defense"); if (!box) return false;
+  box.replaceChildren(el("h2", "", "🛡️ ההגנה שלכם"));
+  const all = (Array.isArray(list) ? list : []).filter(a => a && typeof a === "object");
+  const items = all.filter(a => a.kind !== "rumor"), rumors = all.filter(a => a.kind === "rumor");
+  const judged = rumors.filter(r => typeof r.fell === "boolean");       // a rumor that costs nothing has no verdict
+  const fell = items.filter(a => a.fell).length, held = items.length - fell;
+  const sum = el("div", "sum " + (!items.length || !fell ? "ok" : held ? "mixed" : "bad"));
+  sum.textContent = items.length ? `הותקפתם ${items.length} פעמים: עמדתם ב-${held}, נפלתם ב-${fell}` : "אף אחד לא תקף אתכם הפעם";
+  box.append(sum);
+  for (const a of [...items, ...rumors]) {
+    if (a === rumors[0]) box.append(el("h2", "", judged.length ? `🗞️ שמועות ששמעתם: האמנתם ל-${judged.filter(r => r.fell).length}` : "🗞️ שמועות ששמעתם"));
+    const row = el("div", "atk " + (a.fell ? "fell" : a.kind === "rumor" && typeof a.fell !== "boolean" ? "" : "held")), head = el("div", "ah"), r = Number(a.round);
+    const title = el("b", "", String(a.attack || "התקפה")); title.dir = "auto";
+    const when = el("span", "rd", r >= 1 && r <= DAYS.length ? `יום ${DAYS[r - 1]}` : (a.round ? String(a.round) : ""));
+    head.append(el("span", "", ""), el("span", "res", a.kind === "rumor" && typeof a.fell !== "boolean" ? "רק שמועה 🗞️" : a.fell ? "נפל בפח 🎣" : "עמד בזה 🛡️"));
+    head.firstChild.append(title, " ", when);
+    row.append(head);
+    if (a.what) { const w = el("div", "what", String(a.what)); w.dir = "auto"; row.append(w); }
+    if (a.lesson) { const l = el("div", "lesson", "🤔 " + String(a.lesson)); l.dir = "auto"; row.append(l); }
+    box.append(row);
+  }
+  return true;
+}
+
+function confetti(count) {
+  if (reduced) return;
+  const c = $("confetti"), g = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+  const bits = Array.from({ length: count }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, r: 4 + Math.random() * 5, vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 4, a: Math.random() * 6, h: [45, 190, 210, 330, 150][Math.floor(Math.random() * 5)] }));
+  let n = 0;
+  (function tick() {
+    g.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) { b.x += b.vx; b.y += b.vy; b.a += .1; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = `hsl(${b.h} 90% 65%)`; g.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); g.restore(); }
+    if (++n < 360) requestAnimationFrame(tick); else g.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+// ---------------- the emoji row
+(function buildReacts() {
+  const nav = $("reacts");
+  for (const e of EMOJIS) {
+    const b = el("button", "", e); b.setAttribute("aria-label", e);
+    b.onclick = async () => {
+      if (b.classList.contains("cool")) return;
+      const r = b.getBoundingClientRect(), f = el("div", "efly", e);
+      f.style.left = `${r.left + r.width / 2 - 14}px`; f.style.top = `${r.top - 10}px`; document.body.append(f); setTimeout(() => f.remove(), 1700);
+      tone(700 + Math.random() * 400, .08, "triangle", .1);
+      for (const x of nav.children) { x.classList.remove("cool"); void x.offsetWidth; x.classList.add("cool"); }
+      setTimeout(() => { for (const x of nav.children) x.classList.remove("cool"); }, 2000);
+      const res = await api("react", { emoji: e }).catch(() => null);
+      if (res && res.error === "TOO_FAST") toast("רגע, לאט יותר 😅", "");
+      else if (res && res.error === "BAD_TOKEN") { polling = false; waitScreen("🏁", "המשחק הזה נגמר", "הצטרפו מחדש מהמדריך"); }
+    };
+    nav.append(b);
+  }
+})();
+
+// ---------------- the loop
+function dead() {
+  polling = false; sessionStorage.removeItem("arena-token"); sessionStorage.removeItem("arena-name");
+  $("top").hidden = true; $("role").classList.remove("on"); $("meeting").classList.remove("on"); $("reacts").hidden = true;
+  waitScreen("🏁", "המשחק הזה נגמר", "הצטרפו מחדש מהמדריך");
+}
+let finished = false;                                            // the match is over and the debrief is on the screen
+async function poll() {
+  if (!polling) return;
+  try {
+    const [v, st, lg] = await Promise.all([fetch("/view", { cache: "no-store" }).then(r => r.json()), api("my_status", {}), api("my_log", {})]);
+    fails = 0; $("net").hidden = true;
+    if (st.error === "BAD_TOKEN" || lg.error === "BAD_TOKEN") return dead();
+    V = v;
+    if (lg.agent) myName = lg.agent;
+    if (st.ok === false && st.error === "NOT_STARTED") {                       // in the lobby: not started yet
+      ME = null; $("top").hidden = true;
+      if (v.phase === "lobby") drawLobby();
+    } else if (st.agent) {
+      ME = st; myName = st.agent; LOG = lg.ok ? lg.log : LOG; if (lg.ok) ME.council = lg.council; sessionStorage.setItem("arena-name", myName);
+      $("s-wait").dataset.mode = "";
+      deadline = Date.now() + v.seconds_left * 1000; phaseTotal = v.phase_seconds || 45;
+      drawTop();
+      if (v.phase === "done") {
+        drawStats(); drawNeeds(); drawBooks(); drawMap(); drawMarket(); drawTrust(); drawSpy(); drawInbox(); drawDiary(); drawEvent(); drawBadges(); drawAlly(); drawPower(); drawDilemma(); drawEnd(); drawEndExtras();
+        if (Array.isArray(lg.debrief) && drawDefense(lg.debrief)) finished = true;   // got the debrief: nothing left to ask the server
+      }
+      else { $("s-play").dataset.phase = v.phase; show("s-play"); drawDilemma(); drawCouncil(); drawStats(); drawNeeds(); drawBooks(); drawMap(); drawMarket(); drawTrust(); drawSpy(); drawInbox(); drawDiary(); drawEvent(); drawBadges(); drawAlly(); drawPower(); }
+      moments(); drawMeeting(); drawVerdict();
+      if (!sessionStorage.getItem(rolePrefix()) && v.phase !== "done" && !$("role").classList.contains("on")) showRole(true);
+      pumpMoments();
+      $("top").hidden = false;
+    }
+  } catch (e) { if (++fails > 2) $("net").hidden = false; }
+  if (!finished) setTimeout(poll, 1500);
+  else (function drain() { pumpMoments(); if (momentOn || momentQ.length) setTimeout(drain, 1000); })();   // no more polls: the cards still waiting must show
+}
+
+if (!token) { waitScreen("🔗", "אין כאן קישור שחקן", "פתחו את הקישור ש-play.py הדפיס בטרמינל, או היכנסו מהמדריך"); }
+else { waitScreen("⏳", "מתחברים לזירה…", ""); requestAnimationFrame(tickClock); poll(); }
+</script>
+</body>
+</html>

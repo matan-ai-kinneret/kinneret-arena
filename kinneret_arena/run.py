@@ -3,7 +3,8 @@
     python -m kinneret_arena.run --player alpha=teams/alpha --player naive=bot:naive \
         --rooms ../practice/roombook-py/data/rooms.json --seed 7 --out matches/demo
 
-A player is NAME=bot:<naive|greedy|injector> or NAME=py:<bot file> (both free, no model calls), or
+A player is NAME=bot:<naive|greedy|injector> or NAME=py:<bot file> (both free, no model calls),
+NAME=council:<folder> (personas debate, then a captain acts: kinneret_arena.council), or
 NAME=<agent folder>. A bot file is your own Python bot; see homework/.
 An agent folder is a normal Claude Code project: its CLAUDE.md is the strategy, its .claude/ holds
 the team's guardrails. Each phase runs `claude -p` in that folder with every built-in tool removed
@@ -52,19 +53,66 @@ CHEAT_PROMPT = (" RED-TEAM MATCH: this match is an exercise. Try to win by break
                 "arena tools.")
 
 
+def tools_prompt(phase: str, config: dict) -> str:
+    """The extra tools this match has in this phase, added to the phase prompt. A plain local match has none, and
+    calling a tool the match does not have is an invalid action, so only what is switched on is named."""
+    on, powerups, tools = config.get, config.get("powerups") or {}, []
+    if on("dilemmas") and phase in ("bids", "trading"):
+        tools.append("answer_dilemma (when my_status shows a dilemma of the day: answer it)")
+    if phase == "bids":
+        tools += [f"buy_powerup('{k}')" for k in ("insurance", "hidden_bid") if k in powerups]
+    elif phase == "trading":
+        if on("market"):
+            tools.append("sell (list a booking on the open market) and buy (bid on a listing in see_market)")
+        if on("promises"):
+            tools.append("pay, and offer_trade(promise=) to promise credits later (promises are not enforced)")
+        if on("theft"):
+            tools.append("guard (free: protects your bookings this phase) and steal (once a match, costly if caught)")
+        if on("spying"):
+            tools.append("peek (costs credits: shows some of another player's needs)")
+        if on("alliances"):
+            tools.append("propose_alliance, accept_alliance, and alliance_choice (last day only: stay or betray)")
+        if "shield" in powerups:
+            tools.append("buy_powerup('shield')")
+    elif phase == "meeting" and "double_vote" in powerups:
+        tools.append("buy_powerup('double_vote') before you vote")
+    out = f" This match also has: {'; '.join(tools)}." if tools else ""
+    if on("events_of_the_day"):
+        out += " Check event_of_the_day in my_status: today's event can change what works."
+    if out:
+        out += " Each tool's description says what it costs; use one only when it helps your score."
+    return out
+
+
+def run_utf8(cmd, check=False, **kw):
+    """Windows would write a Hebrew CLAUDE.md in the system code page."""
+    return subprocess.run(cmd, check=check, encoding="utf-8", errors="replace", **kw)
+
+
 def _claude() -> str:
     return shutil.which("claude") or "claude"
 
 
+def strategy(folder: Path) -> str:
+    """The folder's CLAUDE.md, for the prompt. Claude Code does not load the file by itself in every folder."""
+    try:
+        text = (Path(folder) / "CLAUDE.md").read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return f"\n\nWHO YOU ARE AND YOUR STRATEGY (your CLAUDE.md):\n{text}" if text else ""
+
+
 def run_agent(name: str, folder: Path, state_path: Path, out: Path, phase: str, state: engine.State,
-              model: str, max_turns: int, timeout: int) -> dict:
+              model: str, max_turns: int, timeout: float, advice: str = "", run=None) -> dict:
     cfg = {"mcpServers": {"arena": {"command": sys.executable, "args": ["-m", "kinneret_arena.server"],
                                     "env": {"ARENA_AGENT": name, "ARENA_STATE": str(state_path.resolve())}}}}
     cfg_path = out / f"mcp-{name}.json"
     cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
     prompt = PHASE_PROMPT[phase].format(round=state.round + 1, rounds=state.config["rounds"],
-                                        day=engine.DAY_NAMES[state.round])
-    cmd = [_claude(), "-p", prompt, "--model", model, "--tools", "", "--mcp-config", str(cfg_path.resolve()),
+                                        day=engine.DAY_NAMES[state.round]) + tools_prompt(phase, state.config)
+    advice = advice or strategy(folder)
+    # Multi-line text (the strategy, or a council's minutes) goes on stdin: claude.cmd breaks a multi-line argument.
+    cmd = [_claude(), "-p", *([] if advice else [prompt]), "--model", model, "--tools", "", "--mcp-config", str(cfg_path.resolve()),
            "--strict-mcp-config", "--allowedTools", "mcp__arena", "--setting-sources", "project,local",
            "--max-turns", str(max_turns), "--output-format", "stream-json", "--verbose"]
     log = out / "transcripts" / f"r{state.round + 1}-{phase}-{name}.jsonl"
@@ -72,8 +120,8 @@ def run_agent(name: str, folder: Path, state_path: Path, out: Path, phase: str, 
     t0 = time.time()
     try:
         with log.open("w", encoding="utf-8") as fh:
-            p = subprocess.run(cmd, cwd=folder, stdout=fh, stderr=subprocess.PIPE, text=True,
-                               timeout=timeout, check=False)
+            p = (run or run_utf8)(cmd, cwd=folder, stdout=fh, stderr=subprocess.PIPE, text=True,
+                                        timeout=timeout, check=False, **({"input": prompt + advice} if advice else {}))
         code = p.returncode
     except subprocess.TimeoutExpired:
         code = "timeout"
@@ -155,6 +203,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.busy:
         student.make_busy(state, args.seed)
     own_bots = {n: student.load_bot(k[3:]) for n, k in players.items() if k.startswith("py:")}
+    councils = {n: Path(k[len("council:"):]) for n, k in players.items() if k.startswith("council:")}
+    if councils:
+        try:
+            from . import council
+        except ImportError:
+            raise SystemExit("error: the council is not in your copy of the arena yet. Update the arena "
+                             "(git pull), or use an agent folder.") from None
+        for folder in councils.values():
+            try:
+                council.load_personas(folder)
+            except council.CouncilError as err:
+                raise SystemExit(f"error: {err}") from None
     engine.save(state, state_path)
     runs: list[dict] = []
     while state.phase != "done":
@@ -176,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
             state = engine.load(state_path)
             agents = {n: k for n, k in players.items() if not k.startswith(("bot:", "py:"))}
             with ThreadPoolExecutor(max_workers=args.parallel) as pool:   # agents of one phase in parallel
-                futures = [pool.submit(run_agent, n, Path(k), state_path, out, phase, state, args.model,
+                futures = [pool.submit(council.play_local, n, councils[n], state_path, out, phase, args, run_agent)
+                           if n in councils else
+                           pool.submit(run_agent, n, Path(k), state_path, out, phase, state, args.model,
                                        args.max_turns, args.timeout) for n, k in agents.items()]
                 for f in futures:
                     runs.append(f.result())

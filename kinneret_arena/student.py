@@ -27,12 +27,23 @@ class Game:
         self.see_market = call(engine.see_market)          # ()
         self.my_status = call(engine.my_status)            # ()
         self.place_bid = call(engine.place_bid)            # (room_id, start, end, credits)
-        self.offer_trade = call(engine.offer_trade)        # (to_agent, give, get, credits=0, note="")
+        self.offer_trade = call(engine.offer_trade)        # (to_agent, give, get, credits=0, note="", promise=0)
         self.accept_trade = call(engine.accept_trade)      # (offer_id)
         self.cancel_booking = call(engine.cancel_booking)  # (booking_id)
         self.send_message = call(engine.send_message)      # (to_agent, text)
         self.report = call(engine.report)                  # (player, reason="") once a match: calls a meeting
         self.vote = call(engine.vote)                      # (player or "skip") only in a meeting
+        self.pay = call(engine.pay)                        # (to_agent, credits, debt_id="") live matches
+        self.sell = call(engine.sell)                      # (booking_id, min_price) live matches
+        self.buy = call(engine.buy)                        # (listing_id, credits) live matches
+        self.steal = call(engine.steal)                    # (player, booking_id) live matches, once a match
+        self.guard = call(engine.guard)                    # () live matches
+        self.peek = call(engine.peek)                      # (player) live matches, 2 a match
+        self.buy_powerup = call(engine.buy_powerup)        # (kind) live matches: insurance, hidden_bid, double_vote, shield
+        self.propose_alliance = call(engine.propose_alliance)  # (player) live matches, trading phase
+        self.accept_alliance = call(engine.accept_alliance)    # (player) live matches, trading phase
+        self.alliance_choice = call(engine.alliance_choice)    # ("stay" | "betray") live matches, last round's trading
+        self.answer_dilemma = call(engine.answer_dilemma)      # (choice) live matches: today's dilemma, see my_status
         rules = {k: v for k, v in state.config.items() if k != "rooms_json"}
         self.rules = lambda: dict(rules)                   # () the tunable rules of this match
 

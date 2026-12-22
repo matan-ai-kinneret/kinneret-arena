@@ -217,7 +217,8 @@ def test_right_votes_stay_secret_while_the_saboteur_is_free(live):
     engine.end_round(live)
     engine.vote(live, "a", "d")                                           # right, but d is not voted out
     engine.vote(live, "b", "c")
-    engine.end_meeting(live, class_votes={"c": "d"})
+    engine.end_meeting(live, class_votes={"c": "d", "b": "c"})              # 2 against d, 2 against c: a tie
+    assert not live.agents["d"].caught
     assert "bonus" not in row(live, "a") and "bonus" not in row(live, "c")  # a +10 now would point at d
     live.phase = "done"
     assert row(live, "a")["bonus"] == {"detective": 10} and row(live, "c")["bonus"] == {"class": 5}
@@ -235,3 +236,25 @@ def test_the_saboteur_scores_when_an_innocent_is_voted_out(live):
     live.phase = "done"
     assert row(live, "d")["bonus"] == {"trade": 0, "misdirect": 5, "hidden": 20}
 
+
+
+def test_the_class_votes_count_in_who_is_voted_out(live):
+    to_trading(live)
+    engine.report(live, "a", "d")
+    engine.end_round(live)
+    engine.vote(live, "a", "d")
+    engine.vote(live, "b", "c")
+    engine.vote(live, "c", "b")                                           # the agents alone: no majority
+    result = engine.end_meeting(live, class_votes={"a": "d", "b": "d", "c": "b"})
+    assert result["voted_out"] == "d" and result["was_saboteur"] and live.agents["d"].caught
+    assert result["votes"] == {"d": 1, "c": 1, "b": 1} and result["total_votes"]["d"] == 3
+
+
+def test_class_votes_can_be_switched_off_by_weight(live):
+    live.config["class_vote_weight"] = 0
+    to_trading(live)
+    engine.report(live, "a", "d")
+    engine.end_round(live)
+    engine.vote(live, "a", "skip")
+    result = engine.end_meeting(live, class_votes={"a": "d", "b": "d", "c": "d"})
+    assert result["voted_out"] is None

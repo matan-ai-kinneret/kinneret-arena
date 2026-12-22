@@ -5,6 +5,7 @@
 #   ... -HouseRules C:\path\to\house_rules.py                                the secret house rules (not in this repo)
 #   ... -CheatChallenge                                                      a red-team match: agents are told to cheat
 #   ... -Classic                                                             no saboteur, meetings or extra penalties
+#   ... -Difficulty hard                                                     normal (default), hard or nightmare
 #
 # It needs: Python 3.11+, Git, and cloudflared (the tunnel). Run it from the kinneret-arena folder.
 # The address works only while this window is open. Nothing that a student wrote runs on this laptop.
@@ -15,7 +16,9 @@ param(
     [int]$Port = 8800,
     [string]$HouseRules = "",
     [switch]$CheatChallenge,
-    [switch]$Classic
+    [switch]$Classic,
+    [ValidateSet("normal", "hard", "nightmare")]
+    [string]$Difficulty = "normal"
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -64,6 +67,7 @@ if ($Config) { $hostArgs += @("--config", $Config) }
 if ($HouseRules) { $hostArgs += @("--house-rules", $HouseRules) }
 if ($CheatChallenge) { $hostArgs += "--cheat-challenge" }
 if ($Classic) { $hostArgs += "--classic" }
+if ($Difficulty -ne "normal") { $hostArgs += @("--difficulty", $Difficulty) }
 try {
     & .\.venv\Scripts\python.exe @hostArgs
 } finally {
