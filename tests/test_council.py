@@ -389,3 +389,57 @@ def test_the_advisers_hear_that_a_house_bot_is_never_the_saboteur():
     s.phase, s.meeting = "meeting", {"reason": "scheduled", "by": None, "against": None, "why": "", "votes": {}}
     me = engine.my_status(s, "a")
     assert me["meeting"]["hint"] in council.situation({**me, "phase": "meeting"}, engine.see_market(s, "a"))
+
+
+# ---------------------------------------------------------------- what each adviser may see
+def test_an_adviser_sees_only_its_parts():
+    me, market = council.SAMPLE_ME, council.SAMPLE_MARKET
+    whole = council.situation(me, market)
+    marks = {"market": "R205", "money": "Balance 62", "needs": "Tuesday: a room", "messages": "Trust me"}
+    assert all(m in whole for m in marks.values()) and "You see only" not in whole
+    for part, mark in marks.items():
+        text = council.situation(me, market, (part,))
+        assert mark in text and "The quiet wing" in text and f"You see only: {part}" in text
+        assert not [m for p, m in marks.items() if p != part and m in text], part
+    terms_only = council.situation(me, market, ("money",))
+    assert "o7 from noa" in terms_only and "Accept fast" not in terms_only      # the terms, without the note
+    assert me["open_offers_to_you"][0]["note"]                                    # the original is untouched
+
+
+def test_a_saboteur_is_known_only_to_those_who_see_the_needs():
+    me = {**council.SAMPLE_ME, "role": "saboteur", "secret_goal": "trade a lot"}
+    assert "trade a lot" in council.situation(me, council.SAMPLE_MARKET, ("needs",))
+    assert "trade a lot" not in council.situation(me, council.SAMPLE_MARKET, ("messages", "market", "money"))
+
+
+def _persona(folder, name, extra=""):
+    (folder / ".claude" / "agents").mkdir(parents=True, exist_ok=True)
+    (folder / "CLAUDE.md").write_text("captain", encoding="utf-8")
+    (folder / ".claude" / "agents" / f"{name}.md").write_text(f"---\nname: {name}\n{extra}---\nI am {name}\n", encoding="utf-8")
+
+
+def test_the_sees_line_of_a_persona_file(tmp_path):
+    _persona(tmp_path, "old", "tools: []\n")                    # a file from session 4 sees everything
+    _persona(tmp_path, "reader", "sees: [messages, needs]\n")
+    old, reader = council.load_personas(tmp_path)
+    assert old.sees == council.SEES and reader.sees == ("messages", "needs")
+    _persona(tmp_path, "wrong", "sees: everything\n")
+    with pytest.raises(council.CouncilError, match="market, money, needs, messages"):
+        council.load_personas(tmp_path)
+
+
+def test_every_adviser_gets_its_own_situation_in_both_rounds(tmp_path, monkeypatch):
+    _persona(tmp_path, "blind", "sees: market\n")
+    _persona(tmp_path, "reader", "sees: messages\n")
+    seen = {"blind": [], "reader": []}
+
+    def fake_ask(system, prompt, model, timeout):
+        seen["blind" if "I am blind" in system else "reader"].append(prompt)
+        return "ADVICE: wait\nWHY: x\nRISK: y", 0.0
+
+    monkeypatch.setattr(council, "ask", fake_ask)
+    team = council.Council(tmp_path, "you")
+    team.minutes_file = tmp_path / "minutes.md"
+    team.turn(council.SAMPLE_ME, council.SAMPLE_MARKET, 90, lambda advice, s: "DECISION: wait")
+    assert [len(v) for v in seen.values()] == [2, 2]
+    assert not any("Trust me" in p for p in seen["blind"]) and all("Trust me" in p for p in seen["reader"])

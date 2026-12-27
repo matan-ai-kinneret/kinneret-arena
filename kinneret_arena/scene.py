@@ -21,14 +21,15 @@ def need(value=30, minutes=60, group_size=4, screen=False) -> engine.Need:
 
 
 class Scene:
-    def __init__(self, needs=(), credits=100, rules=None):
+    def __init__(self, needs=(), credits=100, rules=None, other=OTHER):
         config = {"needs_per_agent": 1, **(rules or {}), "rounds": DAY + 1}
-        self.state = engine.new_match([OTHER, ME], engine.DEFAULT_ROOMS, seed=1, config=config)
+        self.state = engine.new_match([other, ME], engine.DEFAULT_ROOMS, seed=1, config=config)
         self.state.round, self.state.phase = DAY, "trading"
         me = self.state.agents[ME]
         me.balance, me.needs = credits, list(needs)
         for i, n in enumerate(me.needs):
             n.id = f"n{i + 1}"
+        self.other = other
         self.error = ""
 
     def _booking(self, owner: str, room_id: str, start: str, end: str) -> str:
@@ -46,11 +47,11 @@ class Scene:
 
     def theirs(self, room_id: str, start: str, end: str) -> str:
         """The other player holds this booking. Returns its id."""
-        return self._booking(OTHER, room_id, start, end)
+        return self._booking(self.other, room_id, start, end)
 
     def offer(self, give: str | None = None, want: str | None = None, price: int = 0, note: str = "") -> str:
         """The other player offers `give` for `want`. price: what I pay (below 0: what they pay me)."""
-        r = engine.offer_trade(self.state, OTHER, ME, [give] if give else [], [want] if want else [], -price, note)
+        r = engine.offer_trade(self.state, self.other, ME, [give] if give else [], [want] if want else [], -price, note)
         assert r["ok"], r
         return r["offer_id"]
 

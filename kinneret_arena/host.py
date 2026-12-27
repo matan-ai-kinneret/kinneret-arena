@@ -81,6 +81,7 @@ PAGES = {"/": ("projector.html", "text/html"), "/index.html": ("projector.html",
          "/arena.js": ("arena.js", "text/javascript"), "/three.js": ("three.js", "text/javascript"),
          "/building3d.js": ("building3d.js", "text/javascript"), "/eggs.js": ("eggs.js", "text/javascript")}
 NAME_CHARS = set(string.ascii_lowercase + string.digits + "-_")
+VIEW_SECONDS = 0.5          # how long every screen shares one copy of /view
 MAX_BODY = 20_000
 MAX_PLAYERS = 60
 EMOJIS = ("👏", "😂", "🔥", "😱", "🤔", "💸", "🕵️", "❤️")
@@ -139,6 +140,10 @@ class Match:
         self.councils: dict[str, list[dict]] = {}  # player -> the minutes of its council, oldest first
         self.cues: collections.deque = collections.deque(maxlen=10)
         self.n_cues = 0
+        self.league = _league_file(args)
+        self.league_seen: tuple = (None, 0.0)     # (what the projector shows, when it was read)
+        self.view_lock = threading.Lock()         # one thread builds the shared view, the others wait for it
+        self.views: dict[bool, tuple] = {}        # show_code -> (moment of the match, when built, json, phase end)
 
     # ------------------------------------------------------------ lobby
     def join(self, code: str, name: str, kind: str) -> dict:
@@ -232,12 +237,40 @@ class Match:
             self.ready = set()
             if self.state.phase == "done":
                 self._rule("at_end", self.state)          # house rules that count the whole week
+                self._add_to_league()
             else:
                 self._house_moves()
                 self.phase_started = time.time()
                 self.deadline = self.phase_started + self.seconds()
             self._save()
             return self.state.phase != "done"
+
+    def _add_to_league(self) -> None:
+        """A league that cannot be written must not lose the end of the match."""
+        if not self.league:
+            return
+        from . import league
+
+        people = set(self.people())
+        try:
+            league.add_match(self.league, f"{self.code}-{self.args.seed}",
+                             [r for r in engine.score(self.state) if r["agent"] in people],
+                             [e["agent"] for e in self.state.log if e.get("alert") == "shield" and e["agent"] in people])
+        except (league.LeagueError, OSError, TimeoutError) as err:
+            print(f"The league was not updated: {err}", flush=True)
+        self.league_seen = (None, 0.0)
+
+    def _league_view(self) -> dict | None:
+        """The table, only before and after a match: during one it would show who is not a student's player."""
+        if not self.league or (self.state is not None and self.state.phase != "done"):
+            return None
+        shown, when = self.league_seen
+        if time.time() - when > 2:                    # the lecturer may give a medal at any moment
+            from . import league
+
+            shown = league.public(self.league)
+            self.league_seen = (shown, time.time())
+        return shown
 
     def _rule(self, hook: str, *args):
         """Call a house rule, if one is loaded. A broken house rule must not stop the match."""
@@ -444,7 +477,7 @@ class Match:
             out = {"code": self.code if show_code else None, "address": self.args.address,
                    "seed": self.args.seed if done else None, "house": [h for h in self.house() if h not in undercover], 
                    "kinds": {**self.kinds, **(dict.fromkeys(undercover, "bot") if s is not None else {})},
-                   "reactions": list(self.reactions), "cues": list(self.cues)}
+                   "reactions": list(self.reactions), "cues": list(self.cues), "league": self._league_view()}
             if s is None:
                 return {**out, "phase": "lobby", "players": sorted(self.tokens.values())}
             day = engine.today(s).isoformat() if s.phase != "done" else None
@@ -484,6 +517,24 @@ class Match:
                                "cheat": c["invalid_action_penalty"] + c.get("cheat_penalty", 0),
                                "copy": c.get("copy_penalty", 0), **c["saboteur_points"],
                                "meeting_days": [engine.DAY_NAMES[d - 1] for d in c.get("meetings", [])]}}
+
+    def view_json(self, show_code: bool = True) -> str:
+        """view() as JSON, built once for every screen and kept for VIEW_SECONDS. A whole class polls /view, and each
+        build holds the match lock. A new phase is never served from the old copy, and the clock is always exact.
+
+        The copies with and without the join code are kept apart."""
+        with self.view_lock:
+            s, now = self.state, time.time()
+            moment = None if s is None else (s.round, s.phase)
+            seen, built, text, ends = self.views.get(show_code, (None, 0.0, "", None))
+            if not text or seen != moment or not 0 <= now - built < VIEW_SECONDS:
+                view = self.view(show_code)
+                ends = time.time() + view.pop("seconds_left") if "seconds_left" in view else None
+                text = json.dumps(view, ensure_ascii=False)
+                self.views[show_code] = (moment, now, text, ends)
+        if ends is None:                                                     # the lobby has no clock
+            return text
+        return f'{text[:-1]}, "seconds_left": {max(0, round(ends - time.time(), 1))}}}'
 
     @staticmethod
     def _attempts(s) -> dict[str, list[str]]:
@@ -727,7 +778,7 @@ def handler(hall: Hall | Match):
                 name, kind = PAGES[path]
                 self._send(200, (STATIC / name).read_text(encoding="utf-8"), kind)
             elif path == "/view":
-                self._send(200, json.dumps(match.view(show_code=hall.show_code(self._key())), ensure_ascii=False))
+                self._send(200, match.view_json(show_code=hall.show_code(self._key())))
             elif path == "/status":
                 with match.lock:
                     self._send(200, json.dumps(match.status()))
@@ -793,6 +844,19 @@ def _load_house_rules(path: str | None):
     spec.loader.exec_module(module)
     print(f"House rules loaded: {len([n for n in dir(module) if not n.startswith('_')])} names", flush=True)
     return module
+
+
+def _league_file(args) -> Path | None:
+    """--league, if this copy of the arena has the league already (it opens in session 5)."""
+    path = getattr(args, "league", None)
+    if not path:
+        return None
+    try:
+        from . import league  # noqa: F401
+    except ImportError:
+        print("The league is not in this copy of the arena yet: playing without it.", flush=True)
+        return None
+    return Path(path)
 
 
 class ArenaServer(ThreadingHTTPServer):
@@ -863,6 +927,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--house-rules", default=os.environ.get("ARENA_HOUSE_RULES") or None,
                     help="a Python file with the house rules (keep it off the student repos)")
     ap.add_argument("--address", default="", help="the public address, shown in the lobby (host.ps1 sets it)")
+    ap.add_argument("--league", nargs="?", const="matches/league.json", metavar="FILE",
+                    help="add this match to the class league, and show the table before and after it")
     ap.add_argument("--out", default="matches/live")
     ap.set_defaults(house_rules_on=True)                 # /admin can turn them off for a practice match
     args = ap.parse_args(argv)

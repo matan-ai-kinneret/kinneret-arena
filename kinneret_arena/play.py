@@ -80,6 +80,34 @@ def join_with_retry(remote: Remote, code: str, name: str, kind: str, wait: float
         sleep(pause)
 
 
+def _journal(name: str):
+    """The match journal, if this copy of the arena has it already (it opens in session 5)."""
+    try:
+        from .journal import Journal
+    except ImportError:
+        return None
+    return Journal(name)
+
+
+def _look(book, remote: Remote) -> None:
+    """Keep what the player and the projector can see now, on disk too: the host may close, or the network may drop,
+    before the end. A journal must never cost a turn."""
+    if not book:
+        return
+    try:
+        book.see(me=remote.tool("my_status"), market=remote.tool("see_market"), view=remote.view(), log=remote.tool("my_log"))
+        book.write()
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as err:
+        book.problem = f"{type(err).__name__}: {err}"
+
+
+def _say_journal(book) -> None:
+    if book and book.folder.exists():
+        print(f"The journal of this match, for your scouts: {book.folder}", flush=True)
+    elif book:
+        print(f"There is no journal of this match. {getattr(book, 'problem', '')}", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--server", required=True)
@@ -118,12 +146,14 @@ def main(argv: list[str] | None = None) -> int:
     logs = Path("matches") / "live" / joined["name"]
     if team:                                   # the arena may have changed the name's spelling
         team.minutes_file = council.minutes_path(joined["name"])
+    book = _journal(joined["name"])
     done, misses = set(), 0
     while True:
         st = remote.status()
         if "phase" not in st:                       # no answer, or a 5xx/429 for a moment
             misses += 1
             if misses > 30:
+                _say_journal(book)
                 raise SystemExit("error: lost the connection to the arena")
             time.sleep(2)
             continue
@@ -133,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
         turn = (st.get("round"), st["phase"])
         if st["phase"] in ("bids", "trading", "meeting") and turn not in done:
             done.add(turn)
+            _look(book, remote)
             print(f"Round {st['round']}/{st['rounds']} · {st['day']} · {st['phase']} ...", flush=True)
             if st["phase"] == "meeting":
                 m = st.get("meeting") or {}
@@ -148,7 +179,10 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print("   " + agent_turn(args.agent, remote, st, args.model, logs), flush=True)
             remote.tool("ready")                       # the phase may end early once everyone is ready
+            _look(book, remote)
         time.sleep(1)
+    _look(book, remote)
+    _say_journal(book)
     me = RemoteGame(remote).my_status()
     print(f"Match over. Your balance {me.get('balance')}, bookings {len(me.get('bookings', []))}. "
           "The final table is on the projector.")

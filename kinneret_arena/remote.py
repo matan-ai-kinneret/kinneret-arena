@@ -46,6 +46,10 @@ class Remote:
     def status(self) -> dict:
         return self._call("/status")
 
+    def view(self) -> dict:
+        """What the projector shows: public, the same for everybody."""
+        return self._call("/view")
+
     def tool(self, name: str, **args) -> dict:
         return self._call(f"/tool/{name}", {"args": args})
 

@@ -510,3 +510,62 @@ def test_the_engine_itself_refuses_nan_credits_in_a_trade():
     s = engine.new_match(["p1", "p2"], engine.DEFAULT_ROOMS, seed=1)
     s.phase = "trading"
     assert engine.offer_trade(s, "p1", "p2", [], [], credits=float("nan"))["error"] == "BAD_CREDITS"
+
+
+# ------------------------------------------------------------ one view for every screen
+def test_many_screens_share_one_view(tmp_path, monkeypatch):
+    m = host.Match(args(tmp_path))
+    joined(m, "maya", "noam")
+    m.start()
+    built, real = [], m.view
+    monkeypatch.setattr(m, "view", lambda show_code=True: built.append(show_code) or real(show_code))
+    monkeypatch.setattr(host, "VIEW_SECONDS", 60)
+    out = []
+    screens = [threading.Thread(target=lambda: out.append(m.view_json(False))) for _ in range(20)]
+    [t.start() for t in screens]
+    [t.join() for t in screens]
+    assert built == [False] and len(out) == 20
+    shared, direct = json.loads(out[0]), real(False)
+    assert shared.keys() == direct.keys()
+    assert {**shared, "seconds_left": 0} == json.loads(json.dumps({**direct, "seconds_left": 0}))
+
+
+def test_the_shared_view_keeps_the_join_code_apart(server, monkeypatch):
+    monkeypatch.setattr(host, "VIEW_SECONDS", 60)
+    for _ in range(2):                                       # the projector first, then a student, then from the copies
+        assert call(server, "/view", headers={"X-Admin-Key": KEY})[1]["code"] == "ABCDE"
+        assert call(server, "/view")[1]["code"] is None
+
+
+def test_the_shared_view_is_new_at_every_phase_and_its_clock_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(host, "VIEW_SECONDS", 3600)
+    m = host.Match(args(tmp_path, rounds=1))
+    joined(m, "maya", "noam")
+    assert json.loads(m.view_json())["phase"] == "lobby"
+    m.start()
+    first = json.loads(m.view_json())
+    assert first["phase"] == "bids" and first["seed"] is None
+    now = host.time.time
+    monkeypatch.setattr(host.time, "time", lambda: now() + 10)
+    assert 9 <= first["seconds_left"] - json.loads(m.view_json())["seconds_left"] <= 11
+    seen = []
+    for _ in range(10):
+        m.deadline = 0
+        going = m.tick()
+        v = json.loads(m.view_json())
+        assert v["phase"] == m.state.phase
+        assert (v["seed"] is None) == going                  # the seed only at the end, and then at once
+        seen.append(v["phase"])
+        if not going:
+            break
+    assert seen[-1] == "done"
+
+
+def test_the_shared_view_gets_old(tmp_path, monkeypatch):
+    m = host.Match(args(tmp_path))
+    joined(m, "maya")
+    assert json.loads(m.view_json())["players"] == ["maya"]
+    joined(m, "noam")
+    now = host.time.time
+    monkeypatch.setattr(host.time, "time", lambda: now() + host.VIEW_SECONDS)
+    assert json.loads(m.view_json())["players"] == ["maya", "noam"]

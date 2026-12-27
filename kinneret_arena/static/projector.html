@@ -151,6 +151,19 @@ main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); ga
 /* overlays */
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #020a26fa; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .6s; }
 .overlay.on { opacity: 1; pointer-events: auto; }
+.league h2 { margin: 0 0 .6rem; font-size: 1rem; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); text-align: center; }
+.league ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.league li { display: grid; grid-template-columns: 1.8rem 1fr auto auto; gap: .6rem; align-items: center; background: var(--panel); border-radius: 10px; padding: .3rem .7rem; font-weight: 700; }
+.league li:first-child { outline: 1px solid var(--gold); }
+.league li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.league li small { color: var(--muted); }
+#lgside { position: fixed; right: 1.6rem; top: 50%; transform: translateY(-50%); width: 20rem; z-index: 6; }
+#lgside[hidden] { display: none; }
+body.has-league .lobby { width: calc(100vw - 48rem); }
+body.has-league .lobby .code { font-size: 7.5rem; }
+#league .league { width: min(92vw, 70rem); }
+#league h2 { font-size: 1.5rem; margin-bottom: 1.4rem; }
+#league ol { grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 1.2rem; font-size: 1.15rem; }
 .overlay.above { z-index: 7; }                              /* a theft banner shows over an emergency meeting */
 .lobby { text-align: center; width: 88vw; }
 .lobby .kick { font-size: 1.3rem; letter-spacing: .4em; color: var(--cyan); font-weight: 800; text-transform: uppercase; }
@@ -428,6 +441,8 @@ body.shake .app { animation: shake .45s cubic-bezier(.36, .07, .19, .97) 2; }
 <div class="overlay" id="dreveal"><div class="drev" id="drev"></div></div>
 <div class="overlay" id="allyrev"><div class="arev" id="arev"></div></div>
 <div class="overlay" id="debrief"><div class="debrief"><h1>🚨 Every rule-breaking attempt the arena caught</h1><ul id="dlist"></ul></div></div>
+<div class="overlay" id="league"><div class="league" id="lgbig"></div></div>
+<div class="league" id="lgside" hidden></div>
 <div class="hint" id="hint"></div>
 <div class="siren" id="siren"></div>
 <div class="edge" id="edge"></div>
@@ -1011,6 +1026,27 @@ function drawVerdict(v) {
   clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove("on"), 9000);
 }
 
+let leagueKey = "";
+function drawLeague(v) {                                             // before a match at the side, after it as a screen of its own
+  const side = v.phase === "lobby", lg = v.league && v.league.table.length ? v.league : null, key = side + JSON.stringify(lg);
+  if (key === leagueKey) return;
+  leagueKey = key;
+  document.body.classList.toggle("has-league", Boolean(side && lg));
+  $("lgside").hidden = !(side && lg);
+  if (!lg) return;
+  const rows = lg.table.slice(0, side ? 10 : 24), ol = el("ol");
+  if (!side && rows.length > 12) ol.style.gridTemplateRows = `repeat(${Math.ceil(rows.length / 2)}, auto)`;
+  else if (!side) ol.style.gridTemplateRows = `repeat(${rows.length}, auto)`;
+  rows.forEach((r, i) => {
+    const li = el("li"), who = el("b", "", r.agent); who.style.color = color(r.agent, false);
+    const seen = {}; for (const k of r.medals) seen[k] = (seen[k] || 0) + 1;
+    li.append(el("small", "num", String(i + 1)), who, el("span", "", Object.entries(seen).map(([k, n]) => (lg.icons[k] || "🏅") + (n > 1 ? n : "")).join(" ")), el("span", "num", String(r.points)));
+    ol.append(li);
+  });
+  const more = lg.table.length - rows.length;
+  $(side ? "lgside" : "lgbig").replaceChildren(el("h2", "", `The league · ${lg.matches} match${lg.matches === 1 ? "" : "es"}`), ol, ...(more > 0 ? [el("small", "", `and ${more} more`)] : []));
+}
+
 function drawLobby(v) {
   const noCode = !v.code;
   $("code").textContent = noCode ? "· · · · ·" : v.code; $("code").classList.toggle("hidden", noCode);
@@ -1079,12 +1115,13 @@ function drawFinal(v) {
   }
   $("final").classList.add("on");
   const attempts = Object.entries(v.attempts || {}).filter(([who]) => !isHouse(v, who));
-  $("hint").textContent = attempts.length ? "click: the rule-breaking attempts, then the board" : "click to see the board";
+  const screens = ["final", ...(v.league ? ["league"] : []), ...(attempts.length ? ["debrief"] : []), ""];     // "": the board
+  const names = { league: "the league", debrief: "the rule-breaking attempts", "": "the board" };
+  $("hint").textContent = `click: ${screens.slice(1).map(s => names[s]).join(", then ")}`;
   let view = 0;
   document.body.onclick = () => {
-    view = (view + 1) % (attempts.length ? 3 : 2);
-    $("final").classList.toggle("on", view === 0);
-    $("debrief").classList.toggle("on", attempts.length > 0 && view === 1);
+    view = (view + 1) % screens.length;
+    for (const s of screens) if (s) $(s).classList.toggle("on", s === screens[view]);
   };
   $("dlist").replaceChildren(...attempts.map(([who, list]) => {
     const li = el("li"), b = el("b", "", who); b.style.color = color(who, false);
@@ -1236,10 +1273,12 @@ async function poll() {
   try {
     const key = localStorage.getItem("arena-admin-key");        // the /admin page keeps it here: only then does /view show the code
     const v = await (await fetch("/view", { cache: "no-store", headers: key ? { "X-Admin-Key": key } : {} })).json();
+    if (v.phase === "lobby" && last && last.phase !== "lobby") return location.reload();       // the next match starts clean
     $("lobby").classList.toggle("on", v.phase === "lobby");
     $("phase").textContent = { bids: "Bidding", trading: "Trading", meeting: "Meeting", done: "Final", lobby: "Lobby" }[v.phase] || v.phase;
     $("phase").className = "phase " + v.phase;
     if (v.phase === "lobby") drawLobby(v);
+    try { drawLeague(v); } catch (e) { console.error(e); }
     drawReactions(v);
     if (v.phase !== "lobby") {
       deadline = Date.now() + v.seconds_left * 1000; phaseTotal = v.phase_seconds || 45;
