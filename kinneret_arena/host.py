@@ -774,6 +774,11 @@ def handler(hall: Hall | Match):
                 return self._send(429, '{"ok": false, "error": "TOO_MANY_REQUESTS"}')
             path = self.path.split("?")[0]
             match = hall.match
+            if hall.behind_proxy and match.args.address and path in PAGES and self.headers.get("X-Forwarded-Proto") == "http":
+                self.send_response(301)                                  # the lecturer's key must never travel in the open
+                self.send_header("Location", match.args.address.replace("http://", "https://").rstrip("/") + path)
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
             if path in PAGES and (STATIC / PAGES[path][0]).exists():
                 name, kind = PAGES[path]
                 self._send(200, (STATIC / name).read_text(encoding="utf-8"), kind)

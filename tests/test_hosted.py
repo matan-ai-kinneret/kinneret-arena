@@ -569,3 +569,19 @@ def test_the_shared_view_gets_old(tmp_path, monkeypatch):
     now = host.time.time
     monkeypatch.setattr(host.time, "time", lambda: now() + host.VIEW_SECONDS)
     assert json.loads(m.view_json())["players"] == ["maya", "noam"]
+
+
+def test_online_a_page_over_http_moves_to_https(tmp_path):
+    import http.client
+    srv = host.make_server(0, host.Hall(host.Match(args(tmp_path, address="https://arena.example.com")), KEY, True))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        for proto, status, where in (("http", 301, "https://arena.example.com/admin"), ("https", 200, None)):
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1])
+            c.request("GET", "/admin", headers={"X-Forwarded-Proto": proto})
+            r = c.getresponse()
+            assert (r.status, r.getheader("Location")) == (status, where)
+            c.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
