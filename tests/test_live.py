@@ -258,3 +258,28 @@ def test_class_votes_can_be_switched_off_by_weight(live):
     engine.vote(live, "a", "skip")
     result = engine.end_meeting(live, class_votes={"a": "d", "b": "d", "c": "d"})
     assert result["voted_out"] is None
+
+
+def test_the_votes_of_the_arenas_own_bots_do_not_count(live):
+    to_trading(live)
+    engine.report(live, "a", "d")
+    engine.end_round(live)
+    engine.vote(live, "b", "skip")
+    engine.vote(live, "c", "skip")
+    result = engine.end_meeting(live, class_votes={"a": "d"}, house=["b", "c"])
+    assert result["voted_out"] == "d" and result["votes"] == {} and result["total_votes"] == {"d": 1}
+
+
+def test_the_host_does_not_let_its_bots_outvote_the_phones(tmp_path):
+    m = host.Match(args(out=str(tmp_path)))
+    j = [m.join(m.code, f"p{i}", "bot") for i in (1, 2, 3, 4)]
+    m.start()
+    m.state.phase = "trading"
+    engine.report(m.state, "p1", "p2")
+    engine.end_round(m.state)
+    for bot in m.house():
+        engine.vote(m.state, bot, "skip")
+    m.class_vote(j[0]["pin"], "p2")
+    m.deadline = 0
+    m.tick()
+    assert m.state.meetings[0]["voted_out"] == "p2"

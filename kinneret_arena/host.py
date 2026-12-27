@@ -228,7 +228,7 @@ class Match:
                 results = engine.clear_bids(self.state)
                 self._rule("after_clearing", self.state, results)
             elif self.state.phase == "meeting":
-                result = engine.end_meeting(self.state, dict(self.class_votes))
+                result = engine.end_meeting(self.state, dict(self.class_votes), self.house())
                 self._rule("after_meeting", self.state, result)
                 self.class_votes = {}
             else:

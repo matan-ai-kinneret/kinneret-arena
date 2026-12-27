@@ -757,15 +757,18 @@ def end_round(state: State) -> None:
     _next_day(state)
 
 
-def end_meeting(state: State, class_votes: dict[str, str] | None = None) -> dict:
+def end_meeting(state: State, class_votes: dict[str, str] | None = None, house: tuple | list = ()) -> dict:
     """Count the votes. Most votes (more than any other player and than 'skip') is voted out: revealed, not removed.
 
     class_votes: {player: the player its owner voted for from the phone}. They count with the agents' votes
     (class_vote_weight each), and right guesses earn points either way.
+    house: the arena's own bots. They vote, but their votes do not count: the class decides, not our "skip"s.
     """
     m, points, sab = state.meeting, state.config["saboteur_points"], saboteur(state)
     counts: dict[str, int] = {}
     for voter, v in m["votes"].items():
+        if voter in house:
+            continue
         counts[v] = counts.get(v, 0) + (2 if _powerup_active(state, voter, "double_vote") else 1)
     weight = state.config.get("class_vote_weight", 1)
     total = dict(counts)

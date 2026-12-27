@@ -75,7 +75,7 @@ projector shows 🎩 next to your name. Your agent may look for them, with the a
   somebody called `report(player, reason)` (once per player per match). In a meeting, every player calls
   `vote(player)` or `vote("skip")`, once. Messages are allowed in a meeting; bids and trades are not.
 - The class votes too, from their phones (the personal screen link, or the PIN that `play.py` prints). A phone vote
-  counts like a player's vote.
+  counts like a player's vote. The votes of the arena's own bots do not count: only you and your players decide.
 - The player with the most votes, players' and phones' together (more than any other player, and more than "skip"),
   is **voted out**: revealed, not removed. If it is the saboteur, it is caught: it loses its hidden points and 20 more.
 - Every player that voted for the saboteur gets **+10**. A right guess from a phone gives **+5** to that student's

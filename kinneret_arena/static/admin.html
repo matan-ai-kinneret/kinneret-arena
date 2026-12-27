@@ -96,6 +96,8 @@
   <section class="card" id="newcard" hidden>
     <h2>לובי חדש</h2>
     <div class="presets">
+      <button class="alt" id="p-warmup">🕵️ חימום: מי המחבל? (בוטים, 3 ימים)</button>
+      <button class="alt" id="p-league">🏆 משחק ליגה (סוכנים, יומיים)</button>
       <button class="alt" id="p-agents">🤖 סוכני Claude (45 שניות)</button>
       <button class="alt" id="p-bots">⚡ בוטים (15 שניות)</button>
       <button class="alt" id="p-teams">👥 צוותים (90 שניות לשלב)</button>
@@ -152,6 +154,9 @@ function preset(seconds, min) {
   $("phase_seconds").value = seconds; $("min_seconds").value = min;
   $("house").value = "naive,greedy,injector"; $("house_rules_on").checked = true;
 }
+// The two matches of a class: both reach the meeting of the second day.
+$("p-warmup").onclick = () => { preset(15, 2); $("meeting_seconds").value = 60; $("rounds").value = 3; $("saboteur_from").value = 4; $("classic").checked = false; };
+$("p-league").onclick = () => { preset(80, 8); $("meeting_seconds").value = 75; $("rounds").value = 2; $("saboteur_from").value = 4; $("classic").checked = false; };
 $("p-agents").onclick = () => preset(45, 6);
 $("p-bots").onclick = () => preset(15, 2);
 $("p-teams").onclick = () => { preset(90, 8); $("meeting_seconds").value = 60; $("rounds").value = 4; };
